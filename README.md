@@ -93,10 +93,12 @@ Coupons are entered in the cart screen in both modes.
 
 ### Payment & invoice
 - **Simulated**, **QR**, **redirect** (Stripe / MyFatoorah) and **terminal** payment, depending on the store's payment methods
+- **Online payment page** — on Android the Stripe / MyFatoorah page opens in a secure sheet inside the app and closes by itself when the order is paid; on the web it opens in the browser
 - **Invoice screen** — live payment status, discount and coupon rows, PDF download
 
 ### Landing pages
 - HTML pages from the store's resources rendered in a WebView; language toggled without reload
+- A landing page can open the barcode scanner, and works on the web build as well
 - Banner links (`/screen?name=browse_screen&tag=TAG`) navigate inside the app, also in shopping mode
 
 ---
@@ -148,12 +150,15 @@ Gallery images in the product detail sheet are loaded as a horizontal strip via 
 
 ## Screenshots
 
-The customer app, in Arabic. All screens belong to waha_client; the dashboard and the kiosk have their own repositories.
+Video demos: [Waha online shop](https://youtu.be/TBIc6nR6rJg) · [Waha client app](https://youtu.be/VnJBXO_wQ0k)
 
-| Shopping mode: empty cart | Shopping mode: cart with a coupon |
-|---|---|
-| ![Empty cart](docs/screenshots/client/cart-shopping-empty.jpg) | ![Cart with coupon](docs/screenshots/client/cart-coupon-applied.jpg) |
+| Storefront | Product | Cart |
+|---|---|---|
+| <img src="docs/screenshots/client/home.jpg" width="230"> | <img src="docs/screenshots/client/product.jpg" width="230"> | <img src="docs/screenshots/client/cart.jpg" width="230"> |
 
-| Normal mode: checkout with delivery | Invoice with the coupon discount |
-|---|---|
-| ![Checkout](docs/screenshots/client/checkout-delivery-address.jpg) | ![Invoice](docs/screenshots/client/invoice-coupon.jpg) |
+| Pickup or delivery | Paid invoice | My orders |
+|---|---|---|
+| <img src="docs/screenshots/client/checkout.jpg" width="230"> | <img src="docs/screenshots/client/invoice-paid.jpg" width="230"> | <img src="docs/screenshots/client/orders.jpg" width="230"> |
+
+The English interface is shown; every screen also has an Arabic (RTL) version. The other apps have their own repositories.
+
