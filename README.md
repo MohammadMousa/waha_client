@@ -150,7 +150,11 @@ Gallery images in the product detail sheet are loaded as a horizontal strip via 
 
 ## Screenshots
 
-Video demos: [Waha online shop](https://youtu.be/TBIc6nR6rJg) · [Waha client app](https://youtu.be/VnJBXO_wQ0k)
+Video demos:
+
+| Waha online shop | Waha client app |
+|---|---|
+| <a href="https://youtu.be/TBIc6nR6rJg"><img src="https://img.youtube.com/vi/TBIc6nR6rJg/maxresdefault.jpg" width="330" alt="Waha online shop demo video"></a> | <a href="https://youtu.be/VnJBXO_wQ0k"><img src="https://img.youtube.com/vi/VnJBXO_wQ0k/maxresdefault.jpg" width="330" alt="Waha client app demo video"></a> |
 
 | Storefront | Product | Cart |
 |---|---|---|
