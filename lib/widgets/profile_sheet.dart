@@ -8,6 +8,7 @@ import '../services/api_client.dart';
 import '../state/auth_service.dart';
 import '../state/locale_service.dart';
 import '../state/store_config_service.dart';
+import '../utils/locale_name.dart';
 
 /// Profile bottom sheet — shown from the AppBar profile icon in Normal mode.
 /// Contains: session info, language switcher, store/orders/logout actions.
@@ -20,6 +21,18 @@ class ProfileSheet extends StatefulWidget {
 
 class _ProfileSheetState extends State<ProfileSheet> {
   bool _loggingOut = false;
+  String? _name; // "First Last" from the profile; the phone shows until it loads
+
+  @override
+  void initState() {
+    super.initState();
+    final token = authService.token;
+    if (token != null) {
+      context.read<ApiClient>().getProfileName(token).then((n) {
+        if (mounted && n != null) setState(() => _name = n);
+      });
+    }
+  }
 
   Future<void> _logout() async {
     setState(() => _loggingOut = true);
@@ -38,10 +51,14 @@ class _ProfileSheetState extends State<ProfileSheet> {
     final l10n = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;
     final loggedIn = authService.isLoggedIn;
-    final storeName = context.watch<StoreConfigService>().storeName;
+    final cfg = context.watch<StoreConfigService>();
+    final displayName = cfg.storeDisplayName != null
+        ? localeName(cfg.storeDisplayName!, Localizations.localeOf(context).languageCode)
+        : '';
+    final storeName = displayName.isNotEmpty ? displayName : cfg.storeName;
     final storeId = authService.hasSelectedStore
         ? authService.sessionStoreId
-        : context.watch<StoreConfigService>().storeId;
+        : cfg.storeId;
     final storeLabel = storeName ??
         (storeId != null ? 'Store #$storeId' : l10n.profileNoStoreSelected);
 
@@ -79,12 +96,20 @@ class _ProfileSheetState extends State<ProfileSheet> {
             // Name / guest label
             if (loggedIn) ...[
               Text(
-                authService.username ?? '',
+                _name ?? authService.username ?? '',
                 style: Theme.of(context)
                     .textTheme
                     .titleMedium
                     ?.copyWith(fontWeight: FontWeight.w700),
               ),
+              if (_name != null && authService.username != null) ...[
+                const SizedBox(height: 2),
+                Text(
+                  authService.username!,
+                  textDirection: TextDirection.ltr,
+                  style: TextStyle(color: scheme.outline, fontSize: 13),
+                ),
+              ],
               const SizedBox(height: 4),
               Text(
                 storeLabel,

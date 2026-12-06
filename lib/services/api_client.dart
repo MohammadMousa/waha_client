@@ -663,6 +663,24 @@ class ApiClient {
 
   // ---- Addresses (signed-in customers only) ---------------------------
 
+  /// The signed-in customer's "First Last" from GET /api/profile, or null
+  /// when the profile has no name yet or the call fails.
+  Future<String?> getProfileName(String token) async {
+    try {
+      final resp = await _send(
+          () => _http.get(_uri('/api/profile'), headers: _headers(token: token)));
+      if (resp.statusCode != 200) return null;
+      final j = jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
+      final name = [j['firstName'], j['lastName']]
+          .whereType<String>()
+          .where((s) => s.trim().isNotEmpty)
+          .join(' ');
+      return name.isEmpty ? null : name;
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<List<Address>> getAddresses(String token) async {
     final resp = await _send(
         () => _http.get(_uri('/api/addresses'), headers: _headers(token: token)));

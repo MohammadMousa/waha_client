@@ -299,8 +299,11 @@ class _OrderTile extends StatelessWidget {
               : order.orderId.substring(0, 8),
         ),
         subtitle: Text(
-          '${order.total.toStringAsFixed(2)} ${order.currency ?? ''}'
-          ' · $statusLabel',
+          [
+            if (_when(order.createdAt) case final placed?) placed,
+            _money(order.total, order.currency),
+            statusLabel,
+          ].join(' · '),
           style: TextStyle(
             color: order.status == 'CANCELLED' ? scheme.outline : null,
           ),
@@ -308,11 +311,24 @@ class _OrderTile extends StatelessWidget {
         trailing: onCancel != null
             ? TextButton(
                 onPressed: onCancel,
-                child: Text('Cancel',
+                child: Text(l10n.commonCancel,
                     style: TextStyle(color: scheme.error)),
               )
             : const Icon(Icons.chevron_right),
       ),
     );
+  }
+
+  /// "2026-12-04 12:44" from the server's ISO time, or null if it has none.
+  static String? _when(String? iso) {
+    final t = iso == null ? null : DateTime.tryParse(iso)?.toLocal();
+    if (t == null) return null;
+    String two(int n) => n.toString().padLeft(2, '0');
+    return '${t.year}-${two(t.month)}-${two(t.day)} ${two(t.hour)}:${two(t.minute)}';
+  }
+
+  static String _money(double amount, String? currency) {
+    final v = amount.toStringAsFixed(2);
+    return (currency ?? 'SAR').toUpperCase() == 'SAR' ? '$v ﷼' : '$v ${currency ?? ''}';
   }
 }

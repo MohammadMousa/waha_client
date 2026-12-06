@@ -19,9 +19,12 @@
   "cartTitle": "السلة",
   "cartEmptyTitle": "السلة فارغة",
   "cartEmptySubtitle": "امسح منتجًا لإضافته هنا.",
+  "cartItemsTotal": "المنتجات",
+  "cartVatIncluded": "شامل ضريبة القيمة المضافة",
   "cartSubtotal": "المجموع الفرعي",
   "cartTax": "الضريبة",
   "cartDiscount": "الخصم",
+  "cartOfferApplied": "عرض مطبّق",
   "cartBeforeDiscount": "قبل الخصم",
   "cartZeroDueHint": "أضف المزيد من المنتجات للاستفادة من العرض",
   "cartTotal": "الإجمالي",
@@ -160,6 +163,8 @@
   "invoiceUnpaid": "غير مدفوع",
   "invoicePending": "قيد الانتظار",
   "invoiceCancelled": "ملغى",
+  "methodOnlinePayment": "الدفع الإلكتروني",
+  "methodCard": "بطاقة",
   "invoicePaidVia": "تم الدفع عبر {method}",
   "@invoicePaidVia": {
     "placeholders": {
@@ -357,5 +362,6 @@
   "commonDelete": "حذف",
   "sessionStartingTitle": "جارٍ بدء جلستك…",
   "sessionStartingHint": "تعذّر إنشاء جلستك حتى الآن. نحاول مرة أخرى.",
-  "sessionRetry": "حاول الآن"
+  "sessionRetry": "حاول الآن",
+  "paymentSheetTitle": "دفع آمن"
 }

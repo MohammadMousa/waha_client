@@ -19,9 +19,12 @@
   "cartTitle": "Cart",
   "cartEmptyTitle": "Cart is empty",
   "cartEmptySubtitle": "Scan a product to add it here.",
+  "cartItemsTotal": "Items",
+  "cartVatIncluded": "Includes VAT",
   "cartSubtotal": "Subtotal",
   "cartTax": "Tax",
   "cartDiscount": "Discount",
+  "cartOfferApplied": "Offer applied",
   "cartBeforeDiscount": "Before Discount",
   "cartZeroDueHint": "Add more items to benefit from the offer",
   "cartTotal": "Total",
@@ -161,6 +164,8 @@
   "invoiceUnpaid": "Unpaid",
   "invoicePending": "Pending",
   "invoiceCancelled": "Cancelled",
+  "methodOnlinePayment": "Online payment",
+  "methodCard": "Card",
   "invoicePaidVia": "Paid via {method}",
   "@invoicePaidVia": {
     "placeholders": {
@@ -358,5 +363,6 @@
   "commonDelete": "Delete",
   "sessionStartingTitle": "Starting your session…",
   "sessionStartingHint": "We could not create your session yet. Trying again.",
-  "sessionRetry": "Try now"
+  "sessionRetry": "Try now",
+  "paymentSheetTitle": "Secure payment"
 }

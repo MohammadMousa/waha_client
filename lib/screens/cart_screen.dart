@@ -482,6 +482,7 @@ class _CartSummaryCardState extends State<_CartSummaryCard> {
     // offers' part and the coupon's part as separate rows.
     final offersDiscount =
         coupon == null ? widget.discount : widget.discount - coupon.discountAmount;
+    final inclVat = !context.watch<StoreConfigService>().pricesExcludeVat;
 
     return Center(
       child: ConstrainedBox(
@@ -562,6 +563,17 @@ class _CartSummaryCardState extends State<_CartSummaryCard> {
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
                     child: Column(
                       children: [
+                        // Items (before discounts) minus discounts = total;
+                        // VAT is included in the prices unless the
+                        // organization shows them without it.
+                        _SummaryRow(
+                          l10n.cartItemsTotal,
+                          inclVat
+                              ? widget.total + widget.discount
+                              : widget.subtotal + widget.discount,
+                          currency: widget.currency,
+                        ),
+                        const SizedBox(height: 4),
                         if (offersDiscount > 0) ...[
                           _SummaryRow(
                             l10n.cartDiscount,
@@ -578,9 +590,8 @@ class _CartSummaryCardState extends State<_CartSummaryCard> {
                           ),
                           const SizedBox(height: 4),
                         ],
-                        _SummaryRow(l10n.cartSubtotal, widget.subtotal, currency: widget.currency),
-                        const SizedBox(height: 4),
-                        _SummaryRow(l10n.cartTax, widget.tax, currency: widget.currency),
+                        _SummaryRow(inclVat ? l10n.cartVatIncluded : l10n.cartTax,
+                            widget.tax, currency: widget.currency),
                       ],
                     ),
                   ),

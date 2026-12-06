@@ -318,6 +318,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         const SizedBox(height: 20),
                         if (quote != null)
                           _Totals(
+                            pricesIncludeVat: !context
+                                .watch<StoreConfigService>()
+                                .pricesExcludeVat,
                             l10n: l10n,
                             currency: currency,
                             subtotal: quote.subtotal,
@@ -449,8 +452,10 @@ class _Totals extends StatelessWidget {
   final double? shipping;
   final double tax;
   final double total;
+  final bool pricesIncludeVat;
 
   const _Totals({
+    required this.pricesIncludeVat,
     required this.l10n,
     required this.currency,
     required this.subtotal,
@@ -498,7 +503,17 @@ class _Totals extends StatelessWidget {
         padding: const EdgeInsets.all(14),
         child: Column(
           children: [
-            _row(context, l10n.cartSubtotal, formatMoney(subtotal, currency)),
+            // Rows that add up on screen: items (before discounts) minus
+            // discounts (+ shipping) = total. With prices that include VAT
+            // the VAT is shown under the total as an included amount.
+            _row(
+                context,
+                l10n.cartItemsTotal,
+                formatMoney(
+                    pricesIncludeVat
+                        ? total + offersDiscount + couponDiscount - (shipping ?? 0)
+                        : subtotal + offersDiscount + couponDiscount,
+                    currency)),
             if (offersDiscount > 0)
               _row(context, l10n.cartDiscount,
                   '-${formatMoney(offersDiscount, currency)}'),
@@ -512,10 +527,13 @@ class _Totals extends StatelessWidget {
                   shipping! > 0
                       ? formatMoney(shipping!, currency)
                       : l10n.shipFreeAmount),
-            _row(context, l10n.cartTax, formatMoney(tax, currency)),
+            if (!pricesIncludeVat)
+              _row(context, l10n.cartTax, formatMoney(tax, currency)),
             const Divider(),
             _row(context, l10n.cartTotal, formatMoney(total, currency),
                 bold: true),
+            if (pricesIncludeVat)
+              _row(context, l10n.cartVatIncluded, formatMoney(tax, currency)),
           ],
         ),
       ),

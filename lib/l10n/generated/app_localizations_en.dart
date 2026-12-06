@@ -52,6 +52,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get cartEmptySubtitle => 'Scan a product to add it here.';
 
   @override
+  String get cartItemsTotal => 'Items';
+
+  @override
+  String get cartVatIncluded => 'Includes VAT';
+
+  @override
   String get cartSubtotal => 'Subtotal';
 
   @override
@@ -59,6 +65,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cartDiscount => 'Discount';
+
+  @override
+  String get cartOfferApplied => 'Offer applied';
 
   @override
   String get cartBeforeDiscount => 'Before Discount';
@@ -394,6 +403,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get invoiceCancelled => 'Cancelled';
+
+  @override
+  String get methodOnlinePayment => 'Online payment';
+
+  @override
+  String get methodCard => 'Card';
 
   @override
   String invoicePaidVia(String method) {
@@ -840,4 +855,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sessionRetry => 'Try now';
+
+  @override
+  String get paymentSheetTitle => 'Secure payment';
 }

@@ -52,6 +52,12 @@ class AppLocalizationsAr extends AppLocalizations {
   String get cartEmptySubtitle => 'امسح منتجًا لإضافته هنا.';
 
   @override
+  String get cartItemsTotal => 'المنتجات';
+
+  @override
+  String get cartVatIncluded => 'شامل ضريبة القيمة المضافة';
+
+  @override
   String get cartSubtotal => 'المجموع الفرعي';
 
   @override
@@ -59,6 +65,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get cartDiscount => 'الخصم';
+
+  @override
+  String get cartOfferApplied => 'عرض مطبّق';
 
   @override
   String get cartBeforeDiscount => 'قبل الخصم';
@@ -393,6 +402,12 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get invoiceCancelled => 'ملغى';
+
+  @override
+  String get methodOnlinePayment => 'الدفع الإلكتروني';
+
+  @override
+  String get methodCard => 'بطاقة';
 
   @override
   String invoicePaidVia(String method) {
@@ -837,4 +852,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get sessionRetry => 'حاول الآن';
+
+  @override
+  String get paymentSheetTitle => 'دفع آمن';
 }

@@ -182,6 +182,18 @@ abstract class AppLocalizations {
   /// **'Scan a product to add it here.'**
   String get cartEmptySubtitle;
 
+  /// No description provided for @cartItemsTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Items'**
+  String get cartItemsTotal;
+
+  /// No description provided for @cartVatIncluded.
+  ///
+  /// In en, this message translates to:
+  /// **'Includes VAT'**
+  String get cartVatIncluded;
+
   /// No description provided for @cartSubtotal.
   ///
   /// In en, this message translates to:
@@ -199,6 +211,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Discount'**
   String get cartDiscount;
+
+  /// No description provided for @cartOfferApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Offer applied'**
+  String get cartOfferApplied;
 
   /// No description provided for @cartBeforeDiscount.
   ///
@@ -847,6 +865,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cancelled'**
   String get invoiceCancelled;
+
+  /// No description provided for @methodOnlinePayment.
+  ///
+  /// In en, this message translates to:
+  /// **'Online payment'**
+  String get methodOnlinePayment;
+
+  /// No description provided for @methodCard.
+  ///
+  /// In en, this message translates to:
+  /// **'Card'**
+  String get methodCard;
 
   /// No description provided for @invoicePaidVia.
   ///
@@ -1669,6 +1699,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Try now'**
   String get sessionRetry;
+
+  /// No description provided for @paymentSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Secure payment'**
+  String get paymentSheetTitle;
 }
 
 class _AppLocalizationsDelegate

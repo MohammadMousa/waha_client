@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -18,6 +19,7 @@ import '../state/order_flow_controller.dart';
 import '../services/trace_log.dart';
 import '../state/store_config_service.dart';
 import '../utils/locale_name.dart';
+import '../widgets/payment_sheet.dart';
 
 enum _Phase { loading, loaded, paying, waiting, paid, cancelled }
 
@@ -184,18 +186,29 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
     });
     final flow = context.read<OrderFlowController>();
     try {
-      final session = await flow.createPaymentSession(
-          provider: method.key, providerMode: method.provider);
+      // The order on this screen, not the cart flow's: an unpaid order
+      // reopened from the orders list has no checkout() behind it.
+      final session = await context.read<ApiClient>().createPaymentSession(
+          widget.orderId,
+          provider: method.key,
+          providerMode: method.provider);
 
       if (!mounted) return;
 
       // Standard browser redirect flow (REDIRECT provider — Stripe,
       // MyFatoorah, or any other hosted-checkout aggregator the backend has
       // configured; this just opens whatever redirectUrl it returns).
-      final launched = await launchUrl(
-          Uri.parse(session.redirectUrl),
-          mode: LaunchMode.externalApplication);
-      if (!launched) throw Exception('launch failed');
+      // On mobile the page opens in a sheet over this screen (the polling
+      // below closes it when the order is paid); on web those pages cannot be
+      // embedded, so the browser opens them as before.
+      final redirect = Uri.parse(session.redirectUrl);
+      if (!kIsWeb) {
+        _openPaymentSheet(redirect);
+      } else {
+        final launched =
+            await launchUrl(redirect, mode: LaunchMode.externalApplication);
+        if (!launched) throw Exception('launch failed');
+      }
       if (!mounted) return;
       setState(() {
         _launchingSession = false;
@@ -222,14 +235,30 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
     }
   }
 
+  bool _sheetOpen = false;
+
+  /// Shows the provider's page in a sheet. Closing it by hand ends the wait.
+  void _openPaymentSheet(Uri url) {
+    _sheetOpen = true;
+    showPaymentSheet(context, url).whenComplete(() {
+      _sheetOpen = false;
+      if (mounted && _phase == _Phase.waiting) _cancelWaiting();
+    });
+  }
+
+  void _closePaymentSheet() {
+    if (_sheetOpen && mounted) Navigator.of(context).pop();
+  }
+
   Future<void> _pollOnce() async {
     _pollAttempts++;
     final flow = context.read<OrderFlowController>();
     try {
-      final order = await flow.refreshOrder();
+      final order = await context.read<ApiClient>().getOrder(widget.orderId);
       if (order.status == 'PAID') {
         _pollTimer?.cancel();
         flow.setPaymentInProgress(false);
+        _closePaymentSheet();
         if (mounted) _onPaid(order);
         return;
       }
@@ -531,7 +560,7 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
               style: TextStyle(color: scheme.outline),
             ),
             const SizedBox(height: 24),
-            _InvoiceHeaderCard(order: order, currency: currency, l10n: l10n),
+            _InvoiceHeaderCard(order: order, currency: currency, l10n: l10n, methods: _methods),
             const SizedBox(height: 16),
             _CollapsibleItems(order: order, currency: currency, l10n: l10n),
           ],
@@ -563,7 +592,7 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           // Invoice header card
-          _InvoiceHeaderCard(order: order, currency: currency, l10n: l10n),
+          _InvoiceHeaderCard(order: order, currency: currency, l10n: l10n, methods: _methods),
           const SizedBox(height: 16),
 
           // Errors
@@ -684,7 +713,7 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
               child: Text(l10n.payCheckNow),
             ),
             const SizedBox(height: 8),
-            TextButton(onPressed: _cancelWaiting, child: const Text('Cancel')),
+            TextButton(onPressed: _cancelWaiting, child: Text(l10n.commonCancel)),
           ],
         ),
       ),
@@ -725,6 +754,7 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
           if (order != null) ...[
             const SizedBox(height: 24),
             _InvoiceHeaderCard(
+              methods: _methods,
               order: order,
               currency: currency,
               l10n: l10n,
@@ -767,8 +797,10 @@ class _InvoiceHeaderCard extends StatelessWidget {
   final String? currency;
   final AppLocalizations l10n;
   final bool showStatusBadge;
+  final List<PaymentMethod> methods;
 
   const _InvoiceHeaderCard({
+    this.methods = const [],
     required this.order,
     required this.currency,
     required this.l10n,
@@ -1014,8 +1046,11 @@ class _InvoiceHeaderCard extends StatelessWidget {
                       order.paymentMethod != null) ...[
                     const SizedBox(height: 6),
                     Text(
-                      l10n.invoicePaidVia(
-                          _displayMethod(order.paymentMethod!)),
+                      l10n.invoicePaidVia(_displayMethod(
+                          order.paymentMethod!,
+                          methods,
+                          l10n,
+                          Localizations.localeOf(context).languageCode)),
                       style: TextStyle(
                         color: Colors.green.shade700,
                         fontSize: 13,
@@ -1038,14 +1073,27 @@ class _InvoiceHeaderCard extends StatelessWidget {
   }
 }
 
-String _displayMethod(String key) {
+/// The paid-with label: the store's own name for the method when it is in
+/// [methods], otherwise a fixed name for the known keys.
+String _displayMethod(String key, List<PaymentMethod> methods,
+    AppLocalizations l10n, String lang) {
+  for (final m in methods) {
+    if (m.key.toLowerCase() == key.toLowerCase()) {
+      final name = localeName(m.displayName, lang);
+      if (name.isNotEmpty) return name;
+    }
+  }
   switch (key.toLowerCase()) {
     case 'stripe':
+    case 'stripe_qr':
       return 'Stripe';
     case 'myfatoorah':
+    case 'myfatoorah_qr':
       return 'MyFatoorah';
     case 'simulated':
-      return 'Terminal';
+      return l10n.methodOnlinePayment;
+    case 'terminal':
+      return l10n.methodCard;
     default:
       return key;
   }

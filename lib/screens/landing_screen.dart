@@ -11,6 +11,7 @@ import '../l10n/generated/app_localizations.dart';
 import '../models/product.dart';
 import '../router/app_router.dart';
 import '../services/api_client.dart';
+import '../services/landing_bridge.dart';
 import '../services/landing_cache.dart';
 import '../services/local_prefs.dart';
 import '../services/trace_log.dart';
@@ -365,44 +366,66 @@ class _WebViewLandingState extends State<_WebViewLanding> {
   bool _loaded = false;
   bool _errored = false;
   OrderFlowController? _flow;
+  void Function()? _disposeBridge;
 
   @override
   void initState() {
     super.initState();
 
     _controller = WebViewController();
-    if (!kIsWeb) {
+    if (kIsWeb) {
+      // webview_flutter_web has no navigation delegate (setting one throws
+      // UnimplementedError and blanks the screen). Page links reach the app
+      // through the postMessage bridge instead; see landing_bridge.dart.
+      _disposeBridge = listenForLandingLinks(
+          (query) => _handleScreenLink(Uri.splitQueryString(query)));
+    } else {
       _controller.setJavaScriptMode(JavaScriptMode.unrestricted);
+      _controller.setNavigationDelegate(NavigationDelegate(
+        onPageFinished: (_) {
+          _applyLang(widget.lang);
+          if (mounted) setState(() { _loaded = true; _errored = false; });
+        },
+        onWebResourceError: (e) {
+          // Only treat main-frame errors as fatal (sub-resource failures are normal)
+          if (e.isForMainFrame == true && mounted) {
+            setState(() => _errored = true);
+          }
+        },
+        onNavigationRequest: (req) {
+          final uri = Uri.tryParse(req.url);
+          if (uri != null && uri.path == '/screen') {
+            _handleScreenLink(uri.queryParameters);
+          }
+          return NavigationDecision.prevent;
+        },
+      ));
     }
-    _controller.setNavigationDelegate(NavigationDelegate(
-      onPageFinished: (_) {
-        _applyLang(widget.lang);
-        if (mounted) setState(() { _loaded = true; _errored = false; });
-      },
-      onWebResourceError: (e) {
-        // Only treat main-frame errors as fatal (sub-resource failures are normal)
-        if (e.isForMainFrame == true && mounted) {
-          setState(() => _errored = true);
-        }
-      },
-      onNavigationRequest: (req) {
-        final uri = Uri.tryParse(req.url);
-        if (uri != null && uri.path == '/screen') {
-          _handleScreenLink(uri.queryParameters);
-        }
-        return NavigationDecision.prevent;
-      },
-    ));
 
     // Defer loading until after the WebView platform view is attached.
     // Loading synchronously in initState() can cause a black surface on
     // Android because the SurfaceProducer / EGL context isn't ready yet.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final resolved =
-          LandingCache.resolveAbsolutePaths(widget.htmlContent, widget.baseUrl);
-      _controller.loadHtmlString(resolved, baseUrl: widget.baseUrl);
+      _loadHtml();
     });
+  }
+
+  /// Loads the landing HTML into the WebView. On web there is no
+  /// onPageFinished / runJavaScript, so the language is baked into the
+  /// `<html>` tag and the link bridge script is added before loading.
+  void _loadHtml() {
+    var resolved =
+        LandingCache.resolveAbsolutePaths(widget.htmlContent, widget.baseUrl);
+    if (kIsWeb) {
+      final dir = widget.lang == 'ar' ? 'rtl' : 'ltr';
+      resolved = resolved
+          .replaceFirst(RegExp(r'<html[^>]*>'),
+              '<html lang="${widget.lang}" dir="$dir">')
+          .replaceFirst('</body>', '$webLinkScript</body>');
+      if (mounted) setState(() => _loaded = true);
+    }
+    _controller.loadHtmlString(resolved, baseUrl: widget.baseUrl);
   }
 
   @override
@@ -420,6 +443,7 @@ class _WebViewLandingState extends State<_WebViewLanding> {
 
   @override
   void dispose() {
+    _disposeBridge?.call();
     _flow?.removeListener(_onFlowChanged);
     super.dispose();
   }
@@ -449,11 +473,13 @@ class _WebViewLandingState extends State<_WebViewLanding> {
     super.didUpdateWidget(old);
     if (old.htmlContent != widget.htmlContent) {
       setState(() { _loaded = false; _errored = false; });
-      final resolved =
-          LandingCache.resolveAbsolutePaths(widget.htmlContent, widget.baseUrl);
-      _controller.loadHtmlString(resolved, baseUrl: widget.baseUrl);
+      _loadHtml();
     } else if (old.lang != widget.lang) {
-      _applyLang(widget.lang);
+      if (kIsWeb) {
+        _loadHtml(); // web can't run JS in the page; reload with the new lang
+      } else {
+        _applyLang(widget.lang);
+      }
     }
   }
 
@@ -486,12 +512,21 @@ class _WebViewLandingState extends State<_WebViewLanding> {
     if (!mounted) return;
     switch (screen) {
       case 'browse_screen':
+        // `category=<id>` opens that category (optionally with `title=`);
+        // `tag=<text>` runs a product search for the text.
+        final categoryId = int.tryParse(params['category'] ?? '');
         Navigator.of(context).pushNamed(
           Routes.browse,
-          arguments: {
-            if (tag != null) 'searchQuery': tag,
-            if (tag != null) 'title': tag,
-          },
+          arguments: categoryId != null
+              ? {
+                  'categoryId': categoryId,
+                  if ((params['title'] ?? tag) != null)
+                    'title': params['title'] ?? tag,
+                }
+              : {
+                  if (tag != null) 'searchQuery': tag,
+                  if (tag != null) 'title': tag,
+                },
         );
       case 'categories_screen':
         Navigator.of(context).pushNamed(Routes.categories);
@@ -502,6 +537,10 @@ class _WebViewLandingState extends State<_WebViewLanding> {
         );
       case 'cart_screen':
         Navigator.of(context).pushNamed(Routes.cart);
+      case 'scan_screen':
+        // Landing-page "Start scanning" button: open the camera scanner and
+        // add whatever is scanned to the cart (same action as the coded CTA).
+        openCameraAndAddToCart(context);
       case 'orders_screen':
         Navigator.of(context).pushNamed(Routes.orders);
       case 'settings_screen':
@@ -817,12 +856,17 @@ class _RecentProductCard extends StatelessWidget {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(8, 8, 8, 4),
-              child: Text(
-                name,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                    fontSize: 12, fontWeight: FontWeight.w500),
+              // Always two lines tall, so cards in a row line up whether the
+              // name takes one line or two.
+              child: SizedBox(
+                height: MediaQuery.textScalerOf(context).scale(12 * 1.3) * 2,
+                child: Text(
+                  name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                      fontSize: 12, fontWeight: FontWeight.w500, height: 1.3),
+                ),
               ),
             ),
             Padding(
