@@ -855,4 +855,236 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get paymentSheetTitle => 'دفع آمن';
+
+  @override
+  String get notImplemented => 'لم يتم تنفيذه بعد';
+
+  @override
+  String get aboutTitle => 'عن واحة';
+
+  @override
+  String get aboutDescription =>
+      'واحتك للتسوّق اليومي: اطلب للاستلام أو التوصيل، أو امسح وادفع داخل المتجر.';
+
+  @override
+  String get aboutFresh => 'طازج';
+
+  @override
+  String get aboutFast => 'سريع';
+
+  @override
+  String get aboutSecure => 'آمن';
+
+  @override
+  String get aboutTerms => 'شروط الاستخدام';
+
+  @override
+  String get aboutPrivacy => 'سياسة الخصوصية';
+
+  @override
+  String get aboutContact => 'تواصل معنا';
+
+  @override
+  String get rateApp => 'قيّم التطبيق';
+
+  @override
+  String get settingsAccount => 'الحساب';
+
+  @override
+  String get settingsPaymentMethods => 'طرق الدفع';
+
+  @override
+  String get settingsPreferences => 'التفضيلات';
+
+  @override
+  String get settingsAppearance => 'المظهر';
+
+  @override
+  String get themeLight => 'فاتح';
+
+  @override
+  String get themeAuto => 'تلقائي';
+
+  @override
+  String get themeDark => 'داكن';
+
+  @override
+  String get settingsDefaultMethod => 'طريقة الاستلام الافتراضية';
+
+  @override
+  String get settingsDelivery => 'توصيل';
+
+  @override
+  String get settingsNotifications => 'الإشعارات';
+
+  @override
+  String get notifyOrders => 'حالة الطلب';
+
+  @override
+  String get notifyOffers => 'العروض والكوبونات';
+
+  @override
+  String get notifyCart => 'تذكير السلة';
+
+  @override
+  String get settingsPrivacy => 'الخصوصية والأمان';
+
+  @override
+  String get settingsBiometric => 'الدخول ببصمة الجهاز';
+
+  @override
+  String get settingsDownloadData => 'تنزيل بياناتي';
+
+  @override
+  String get settingsDeleteAccount => 'حذف الحساب';
+
+  @override
+  String get settingsHelp => 'المساعدة';
+
+  @override
+  String get settingsSupport => 'تواصل مع الدعم';
+
+  @override
+  String get settingsFaq => 'الأسئلة الشائعة';
+
+  @override
+  String versionLabel(String version) {
+    return 'الإصدار $version';
+  }
+
+  @override
+  String devTapsLeft(int count) {
+    return 'بقي $count نقرات لتفعيل خيارات المطوّر';
+  }
+
+  @override
+  String get devEnabled => 'تم تفعيل خيارات المطوّر';
+
+  @override
+  String get navAccount => 'حسابي';
+
+  @override
+  String get homeShopByCategory => 'تسوّق حسب القسم';
+
+  @override
+  String get homeAll => 'الكل';
+
+  @override
+  String get checkoutSummaryTitle => 'ملخص الطلب';
+
+  @override
+  String checkoutMoreItems(int count) {
+    return '+ $count منتجات أخرى';
+  }
+
+  @override
+  String get buyAgain => 'اطلب مرة أخرى';
+
+  @override
+  String get buyAgainSomeMissing => 'بعض المنتجات لم تعد متوفرة';
+
+  @override
+  String get buyAgainNone => 'لا يتوفر أي من هذه المنتجات حالياً';
+
+  @override
+  String get buyAgainFailed => 'تعذرت إضافة المنتجات. حاول مرة أخرى.';
+
+  @override
+  String get profileEditTitle => 'ملفي الشخصي';
+
+  @override
+  String get profileDetails => 'البيانات الشخصية';
+
+  @override
+  String get profileFirstName => 'الاسم الأول';
+
+  @override
+  String get profileLastName => 'اسم العائلة';
+
+  @override
+  String get profileEmail => 'البريد الإلكتروني';
+
+  @override
+  String get profileGender => 'الجنس';
+
+  @override
+  String get profileMale => 'ذكر';
+
+  @override
+  String get profileFemale => 'أنثى';
+
+  @override
+  String get profileBirthDate => 'تاريخ الميلاد';
+
+  @override
+  String get profileSaved => 'تم حفظ الملف الشخصي';
+
+  @override
+  String get profileLoadFailed => 'تعذر تحميل ملفك الشخصي';
+
+  @override
+  String get profileSaveFailed => 'تعذر الحفظ. حاول مرة أخرى.';
+
+  @override
+  String get profileCheckDetails => 'تحقق من البيانات وحاول مرة أخرى';
+
+  @override
+  String get profileSessionEnded => 'انتهت جلستك. سجّل الدخول مرة أخرى.';
+
+  @override
+  String get profileEmailTaken => 'هذا البريد مستخدم في حساب آخر';
+
+  @override
+  String get profilePhoneTaken => 'رقم الهاتف مستخدم في حساب آخر';
+
+  @override
+  String get profileInvalidEmail => 'أدخل بريداً إلكترونياً صحيحاً';
+
+  @override
+  String get passwordChangeTitle => 'تغيير كلمة المرور';
+
+  @override
+  String get passwordCurrent => 'كلمة المرور الحالية';
+
+  @override
+  String get passwordNew => 'كلمة المرور الجديدة';
+
+  @override
+  String get passwordRepeat => 'أعد كتابة كلمة المرور الجديدة';
+
+  @override
+  String get passwordTooShort => '8 أحرف على الأقل';
+
+  @override
+  String get passwordNoEdgeSpaces => 'بدون مسافات في البداية أو النهاية';
+
+  @override
+  String get passwordMismatch => 'كلمتا المرور غير متطابقتين';
+
+  @override
+  String get passwordCurrentWrong => 'كلمة المرور الحالية غير صحيحة';
+
+  @override
+  String get passwordChanged => 'تم تغيير كلمة المرور';
+
+  @override
+  String get passwordChangeFailed => 'تعذر تغيير كلمة المرور. حاول مرة أخرى.';
+
+  @override
+  String get passwordSignsOutOthers => 'سيتم تسجيل خروج أجهزتك الأخرى.';
+
+  @override
+  String get avatarChange => 'تغيير الصورة';
+
+  @override
+  String get avatarCamera => 'التقط صورة';
+
+  @override
+  String get avatarGallery => 'اختر من المعرض';
+
+  @override
+  String get avatarRemove => 'إزالة الصورة';
+
+  @override
+  String get avatarFailed => 'تعذر تغيير الصورة';
 }

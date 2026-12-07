@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../models/product.dart';
+import '../screens/about_screen.dart';
+import '../widgets/main_nav.dart';
+import '../widgets/wide_shell.dart';
 import '../screens/browse_screen.dart';
 import '../screens/cart_screen.dart';
 import '../screens/categories_screen.dart';
@@ -12,6 +15,7 @@ import '../screens/login_screen.dart';
 import '../screens/orders_screen.dart';
 import '../screens/pay_screen.dart';
 import '../screens/product_detail_screen.dart';
+import '../screens/profile_screen.dart';
 import '../screens/register_screen.dart';
 import '../screens/scan_screen.dart';
 import '../screens/search_screen.dart';
@@ -92,6 +96,8 @@ class Routes {
   static const pay = '/pay';
   static const success = '/success';
   static const settings = '/settings';
+  static const about = '/about';
+  static const profile = '/profile';
   static const browse = '/browse';
   static const productDetail = '/browse/product';
   static const register = '/register';
@@ -144,18 +150,16 @@ Route<dynamic> onGenerateRoute(RouteSettings settings) {
   final mode = browsingModeService.mode;
   final isRestrictedNav = mode == BrowsingMode.shopping;
 
-  // Settings is for users who hold an edit permission only, in every mode
-  // (a developer needs it in Shopping mode too, to switch back). Anyone else
-  // bounces to Landing, whether or not a button was shown.
-  // Opening it from a scanned `screen=settings` code is allowed for anyone.
-  final settingsOpen = permissionService.canOpenDevTools ||
+  // Settings is open to everyone in Normal mode. In Shopping mode it needs
+  // developer options (to switch back) or a scanned `screen=settings` code.
+  final settingsOpen = !isRestrictedNav ||
+      permissionService.canOpenDevTools ||
       settings.arguments == Routes.settingsByScanArg;
-  final settingsDenied = name == Routes.settings && !settingsOpen;
   final allowedInRestricted = Routes.kioskAllowlist.contains(name) ||
       (name == Routes.settings && settingsOpen);
 
   Widget page;
-  if (settingsDenied || (isRestrictedNav && !allowedInRestricted)) {
+  if (isRestrictedNav && !allowedInRestricted) {
     page = const LandingScreen();
   } else {
     switch (name) {
@@ -185,6 +189,12 @@ Route<dynamic> onGenerateRoute(RouteSettings settings) {
         break;
       case Routes.settings:
         page = const SettingsScreen();
+        break;
+      case Routes.about:
+        page = const AboutScreen();
+        break;
+      case Routes.profile:
+        page = const ProfileScreen();
         break;
       case Routes.browse:
         final browseArgs = settings.arguments;
@@ -225,19 +235,47 @@ Route<dynamic> onGenerateRoute(RouteSettings settings) {
     }
   }
 
+  // Wide screens: the top bar over every page that belongs to the main
+  // navigation, at a width that suits it. Landing puts the bar up itself,
+  // because a server page can ask for the full screen.
+  const wideLists = 1200.0;
+  const wideForms = 760.0;
+  const wideSplit = 1100.0; // two columns
+  final shell = switch (name) {
+    Routes.browse => (BottomNavTab.categories, wideLists),
+    Routes.categories => (BottomNavTab.categories, wideLists),
+    Routes.productDetail => (null, wideForms),
+    Routes.search => (BottomNavTab.search, wideLists),
+    Routes.cart => (BottomNavTab.cart, wideForms),
+    Routes.checkout => (BottomNavTab.cart, wideSplit),
+    Routes.pay => (BottomNavTab.cart, wideForms),
+    Routes.invoice => (BottomNavTab.orders, wideSplit),
+    Routes.orders => (BottomNavTab.orders, wideForms),
+    Routes.addresses => (BottomNavTab.account, wideForms),
+    Routes.storePicker => (BottomNavTab.account, wideForms),
+    Routes.settings => (BottomNavTab.account, null),
+    Routes.about => (BottomNavTab.account, null),
+    Routes.profile => (BottomNavTab.account, wideForms),
+    _ => null,
+  };
+  final shown = page;
+  final body = shell == null || shown is LandingScreen
+      ? shown
+      : WideShell(current: shell.$1, maxWidth: shell.$2, child: shown);
+
   return MaterialPageRoute(
     settings: settings,
     builder: (_) => Stack(
       children: [
-        page,
+        body,
         // Ambient hardware-scanner capture (a USB/BT keyboard-wedge
         // scanner, or Normal mode's own camera scan) — mounted directly on
         // whichever product/cart screen is on top, not dependent on any
         // TextField holding focus, so it survives navigation away from
         // Landing.
         if (Routes.scanEnabledRoutes.contains(name)) const HardwareScanListener(),
-        // Developer tools — draws nothing unless the user holds an edit
-        // permission (see SimulatorOverlay).
+        // Developer tools — draws nothing until developer options are
+        // unlocked (see SimulatorOverlay).
         const SimulatorOverlay(),
       ],
     ),

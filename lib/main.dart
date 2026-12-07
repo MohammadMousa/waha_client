@@ -19,10 +19,13 @@ import 'state/browsing_mode_service.dart';
 import 'state/locale_service.dart';
 import 'state/order_flow_controller.dart';
 import 'state/permission_service.dart';
+import 'state/profile_service.dart';
 import 'state/simulator_service.dart';
 import 'state/startup_connection.dart';
 import 'widgets/connection_gate_overlay.dart';
 import 'state/store_config_service.dart';
+import 'state/theme_service.dart';
+import 'theme/app_theme.dart';
 
 void main() {
   // Diagnostic-only: catches any uncaught Dart error anywhere in the app
@@ -49,6 +52,7 @@ void main() {
     }
     await LocalPrefs.init();
     await AppInfo.init();
+    themeService.load();
     await AppConfig.initConnection();
     await AppConfig.loadRuntimeConfig();
     const loggingDefine = bool.fromEnvironment('LOGGING');
@@ -172,7 +176,9 @@ class WahaApp extends StatelessWidget {
         ChangeNotifierProvider.value(value: storeConfigService),
         ChangeNotifierProvider.value(value: browsingModeService),
         ChangeNotifierProvider.value(value: localeService),
+        ChangeNotifierProvider.value(value: themeService),
         ChangeNotifierProvider.value(value: authService),
+        ChangeNotifierProvider.value(value: profileService),
         ChangeNotifierProvider.value(value: permissionService),
         ChangeNotifierProvider(create: (_) => SimulatorService()),
       ],
@@ -185,10 +191,9 @@ class WahaApp extends StatelessWidget {
           return MaterialApp(
             title: 'Waha',
             debugShowCheckedModeBanner: false,
-            theme: ThemeData(
-              colorSchemeSeed: const Color(0xFF6B1A2A),
-              useMaterial3: true,
-            ),
+            theme: buildAppTheme(Brightness.light, locale.languageCode),
+            darkTheme: buildAppTheme(Brightness.dark, locale.languageCode),
+            themeMode: context.watch<ThemeService>().mode,
             locale: locale,
             supportedLocales: const [Locale('en'), Locale('ar')],
             localizationsDelegates: const [

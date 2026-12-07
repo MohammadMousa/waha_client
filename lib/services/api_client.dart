@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 
 import '../config/app_config.dart';
@@ -14,6 +15,7 @@ import '../models/product.dart';
 import '../models/product_page.dart';
 import '../models/quote.dart';
 import '../models/store.dart';
+import '../models/user_profile.dart';
 import 'api_exceptions.dart';
 import 'app_info.dart';
 
@@ -661,25 +663,71 @@ class ApiClient {
     throw UnknownApiException(resp.statusCode, msg);
   }
 
+  // ---- Own profile ----------------------------------------------------
+
+  Future<UserProfile> getProfile(String token) async {
+    final resp = await _send(
+        () => _http.get(_uri('/api/profile'), headers: _headers(token: token)));
+    return _profileFrom(resp);
+  }
+
+  /// Saves only the given fields; an empty value clears that field.
+  /// 409 means the phone or email belongs to another account.
+  Future<UserProfile> updateProfile(
+      String token, Map<String, String> changes) async {
+    final resp = await _send(() => _http.put(_uri('/api/profile'),
+        headers: _headers(token: token), body: jsonEncode(changes)));
+    return _profileFrom(resp);
+  }
+
+  /// A JPEG or PNG; the server stores it as a small square.
+  Future<UserProfile> uploadAvatar(String token, Uint8List png) async {
+    final request = http.MultipartRequest('PUT', _uri('/api/profile/avatar'))
+      ..headers['Authorization'] = 'Bearer $token'
+      ..files.add(http.MultipartFile.fromBytes('file', png,
+          filename: 'avatar.png', contentType: http.MediaType.parse('image/png')));
+    final http.Response resp;
+    try {
+      resp = await http.Response.fromStream(
+          await _http.send(request).timeout(const Duration(seconds: 30)));
+    } catch (e) {
+      throw NetworkException(e);
+    }
+    return _profileFrom(resp);
+  }
+
+  Future<UserProfile> deleteAvatar(String token) async {
+    final resp = await _send(() => _http.delete(_uri('/api/profile/avatar'),
+        headers: _headers(token: token)));
+    return _profileFrom(resp);
+  }
+
+  UserProfile _profileFrom(http.Response resp) {
+    if (resp.statusCode == 200) {
+      return UserProfile.fromJson(
+          jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>);
+    }
+    final msg = _extractMessage(resp);
+    if (resp.statusCode == 401) throw UnauthorizedException(401, msg);
+    throw UnknownApiException(resp.statusCode, msg);
+  }
+
+  /// 401 is both "wrong current password" and "session ended". The server
+  /// keeps this session and signs the account's other devices out.
+  Future<void> changePassword(String token,
+      {required String current, required String next}) async {
+    final resp = await _send(() => _http.patch(_uri('/api/auth/me/password'),
+        headers: _headers(token: token),
+        body: jsonEncode(
+            {'currentPassword': current, 'newPassword': next})));
+    if (resp.statusCode == 200 || resp.statusCode == 204) return;
+    final msg = _extractMessage(resp);
+    if (resp.statusCode == 401) throw UnauthorizedException(401, msg);
+    throw UnknownApiException(resp.statusCode, msg);
+  }
+
   // ---- Addresses (signed-in customers only) ---------------------------
 
-  /// The signed-in customer's "First Last" from GET /api/profile, or null
-  /// when the profile has no name yet or the call fails.
-  Future<String?> getProfileName(String token) async {
-    try {
-      final resp = await _send(
-          () => _http.get(_uri('/api/profile'), headers: _headers(token: token)));
-      if (resp.statusCode != 200) return null;
-      final j = jsonDecode(utf8.decode(resp.bodyBytes)) as Map<String, dynamic>;
-      final name = [j['firstName'], j['lastName']]
-          .whereType<String>()
-          .where((s) => s.trim().isNotEmpty)
-          .join(' ');
-      return name.isEmpty ? null : name;
-    } catch (_) {
-      return null;
-    }
-  }
 
   Future<List<Address>> getAddresses(String token) async {
     final resp = await _send(
@@ -1177,10 +1225,16 @@ class ApiClient {
   }
 
   // GET /api/landing/{pageKey} — resolves current-store-vs-global landing page.
-  // Returns null when no page is configured (404).
-  Future<LandingPageInfo?> getLandingPage(String pageKey, String? token) async {
+  // Returns null when no page is configured (404). Without a login the server
+  // needs [storeId] to know whose page to return.
+  Future<LandingPageInfo?> getLandingPage(String pageKey, String? token,
+      {int? storeId}) async {
+    final uri = _uri('/api/landing/$pageKey');
     final resp = await _send(
-      () => _http.get(_uri('/api/landing/$pageKey'),
+      () => _http.get(
+          storeId == null
+              ? uri
+              : uri.replace(queryParameters: {'storeId': '$storeId'}),
           headers: _headers(token: token)),
     );
     if (resp.statusCode == 404) return null;

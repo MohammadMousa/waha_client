@@ -19,17 +19,8 @@ import '../state/permission_service.dart';
 import '../utils/scan_actions.dart';
 import 'manual_code_dialog.dart';
 
-/// The floating button cluster from the reference screenshot, reworked as
-/// tap-targets instead of a settings sub-panel: Close / Home / Settings /
-/// Camera / Product. Sits above every screen via a Stack in main.dart, not
-/// tied to any one route, so it works regardless of where the user is —
-/// which is the point of a dev tool: skip screens, don't require being on
-/// the "right" one first.
-///
-/// Visible only to a signed-in user who holds an edit permission (see
-/// PermissionService.canEditAnything) — in every mode, so a developer can
-/// switch between Normal and Shopping to test. Nobody else ever sees it: a
-/// customer or guest session has no edit permission.
+/// Draws nothing until developer options are unlocked; then it works in
+/// every mode, so a developer can switch between Normal and Shopping.
 class SimulatorOverlay extends StatelessWidget {
   const SimulatorOverlay({super.key});
 

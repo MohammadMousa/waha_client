@@ -2,12 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/generated/app_localizations.dart';
-import '../router/app_router.dart';
 import '../state/browsing_mode_service.dart';
 import '../state/order_flow_controller.dart';
+import 'main_nav.dart';
 
-enum BottomNavTab { home, orders, search, cart, categories }
+export 'main_nav.dart' show BottomNavTab;
 
+/// Bottom tabs. Draws nothing on a wide screen, where the top bar takes over.
 class WahaBottomNav extends StatelessWidget {
   final BottomNavTab current;
   const WahaBottomNav({super.key, required this.current});
@@ -15,6 +16,7 @@ class WahaBottomNav extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final mode = context.watch<BrowsingModeService>().mode;
+    if (isWideLayout(context)) return const SizedBox.shrink();
     final isRestricted =
         mode == BrowsingMode.kiosk || mode == BrowsingMode.shopping;
     final flow = context.watch<OrderFlowController>();
@@ -22,57 +24,43 @@ class WahaBottomNav extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final l10n = AppLocalizations.of(context)!;
 
+    BottomNavigationBarItem item(
+            IconData icon, IconData activeIcon, String label) =>
+        BottomNavigationBarItem(
+            icon: Icon(icon), activeIcon: Icon(activeIcon), label: label);
+    Widget badged(IconData icon) => Badge(
+          label: Text('$cartCount'),
+          isLabelVisible: cartCount > 0,
+          child: Icon(icon),
+        );
+
     final tabs = <(BottomNavTab, BottomNavigationBarItem)>[
       (
         BottomNavTab.home,
-        BottomNavigationBarItem(
-          icon: const Icon(Icons.home_outlined),
-          activeIcon: const Icon(Icons.home),
-          label: l10n.navHome,
-        ),
+        item(Icons.home_outlined, Icons.home, l10n.navHome)
       ),
       if (!isRestricted)
         (
-          BottomNavTab.orders,
-          BottomNavigationBarItem(
-            icon: const Icon(Icons.receipt_long_outlined),
-            activeIcon: const Icon(Icons.receipt_long),
-            label: l10n.navOrders,
-          ),
-        ),
-      if (!isRestricted)
-        (
           BottomNavTab.search,
-          BottomNavigationBarItem(
-            icon: const Icon(Icons.search_outlined),
-            activeIcon: const Icon(Icons.search),
-            label: l10n.navSearch,
-          ),
+          item(Icons.search_outlined, Icons.search, l10n.navSearch)
         ),
       (
         BottomNavTab.cart,
         BottomNavigationBarItem(
-          icon: Badge(
-            label: Text('$cartCount'),
-            isLabelVisible: cartCount > 0,
-            child: const Icon(Icons.shopping_cart_outlined),
-          ),
-          activeIcon: Badge(
-            label: Text('$cartCount'),
-            isLabelVisible: cartCount > 0,
-            child: const Icon(Icons.shopping_cart),
-          ),
+          icon: badged(Icons.shopping_cart_outlined),
+          activeIcon: badged(Icons.shopping_cart),
           label: l10n.navCart,
         ),
       ),
       if (!isRestricted)
         (
-          BottomNavTab.categories,
-          BottomNavigationBarItem(
-            icon: const Icon(Icons.category_outlined),
-            activeIcon: const Icon(Icons.category),
-            label: l10n.navCategories,
-          ),
+          BottomNavTab.orders,
+          item(Icons.receipt_long_outlined, Icons.receipt_long, l10n.navOrders)
+        ),
+      if (!isRestricted)
+        (
+          BottomNavTab.account,
+          item(Icons.person_outline, Icons.person, l10n.navAccount)
         ),
     ];
 
@@ -83,29 +71,13 @@ class WahaBottomNav extends StatelessWidget {
       currentIndex: currentIndex,
       onTap: (i) {
         final tab = tabs[i].$1;
-        if (tab == current) return;
-        final route = switch (tab) {
-          BottomNavTab.home => Routes.landing,
-          BottomNavTab.orders => Routes.orders,
-          BottomNavTab.search => Routes.search,
-          BottomNavTab.cart => Routes.cart,
-          BottomNavTab.categories => Routes.categories,
-        };
-        if (route == Routes.landing) {
-          // Pop to root without pushing another landing on top.
-          Navigator.of(context).popUntil((r) => r.isFirst);
-        } else {
-          // Keep landing as the bottom of the stack so back-button always
-          // has somewhere to go — only remove routes above landing.
-          Navigator.of(context).pushNamedAndRemoveUntil(
-              route, ModalRoute.withName(Routes.landing));
-        }
+        if (tab != current) openMainTab(context, tab);
       },
       items: tabs.map((t) => t.$2).toList(),
       type: BottomNavigationBarType.fixed,
       selectedItemColor: scheme.primary,
       unselectedItemColor: scheme.outline,
-      backgroundColor: scheme.surface,
+      backgroundColor: scheme.surfaceContainerLowest,
       elevation: 8,
     );
   }

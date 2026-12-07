@@ -7,6 +7,7 @@ import '../widgets/product_image.dart';
 import '../router/app_router.dart';
 import '../services/api_client.dart';
 import '../services/api_exceptions.dart';
+import '../services/landing_cache.dart';
 import '../services/local_prefs.dart';
 import '../state/auth_service.dart';
 import '../state/order_flow_controller.dart';
@@ -33,9 +34,14 @@ class _StorePickerScreenState extends State<StorePickerScreen> {
   Future<List<Store>> _buildFuture() {
     final api = context.read<ApiClient>();
     final token = authService.token;
-    return (permissionService.can('MANAGE_STORES') && token != null)
-        ? api.getAdminStores(token)
-        : api.getStores();
+    final stores =
+        (permissionService.can('MANAGE_STORES') && token != null)
+            ? api.getAdminStores(token)
+            : api.getStores();
+    // Landing pages need to know each branch's organization. A failure is
+    // shown by the screen's own list.
+    stores.then(LandingCache.learnStores, onError: (_) {});
+    return stores;
   }
 
   bool get _hasCurrentStore =>
@@ -164,10 +170,7 @@ class _StorePickerScreenState extends State<StorePickerScreen> {
                   final isDefault = LocalPrefs.storeId == store.id;
 
                   return Card(
-                    elevation: 2,
                     margin: const EdgeInsets.only(bottom: 12),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12)),
                     child: Padding(
                       padding: const EdgeInsets.all(16),
                       child: Column(

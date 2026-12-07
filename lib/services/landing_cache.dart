@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:path_provider/path_provider.dart';
 
+import '../models/store.dart';
 import 'local_prefs.dart';
 
 /// Persists landing page HTML to a local file so the WebView can be shown
@@ -12,7 +14,7 @@ import 'local_prefs.dart';
 /// Content hashes live in LocalPrefs under waha.landing_hash.{pageKey}.
 ///
 /// One entry per page key: KIOSK_LANDING, SHOPPING_LANDING,
-/// CLIENT_LANDING, ADMIN_LANDING.
+/// CLIENT_LANDING.
 class LandingCache {
   LandingCache._();
 
@@ -36,14 +38,47 @@ class LandingCache {
   }
 
   /// Saves [html] to disk and records [hash] in LocalPrefs.
-  static Future<void> writeHtml(
-      String pageKey, String html, String hash) async {
+  /// [scope] says whose page it is (see [fits]); without it the copy is not
+  /// shown in Normal mode until the server confirms it.
+  static Future<void> writeHtml(String pageKey, String html, String hash,
+      {String? scope}) async {
     try {
       final file = await _file(pageKey);
       if (file == null) return;
       await file.writeAsString(html);
       await LocalPrefs.setLandingHash(pageKey, hash);
+      await LocalPrefs.setLandingScope(pageKey, scope);
     } catch (_) {}
+  }
+
+  /// Remembers which organization each listed branch belongs to, so the
+  /// organization's page can show at once on a branch not visited before.
+  static void learnStores(Iterable<Store> stores) {
+    for (final s in stores) {
+      final slug = s.orgSlug;
+      if (slug != null) unawaited(LocalPrefs.setStoreOrgSlug(s.id, slug));
+    }
+  }
+
+  /// Records the server's answer for [storeId] and returns the page's scope.
+  static Future<String> learnPage(String pageKey, int storeId,
+      {required bool own, required String resourceUrl}) async {
+    // /resource/{organization}[/{branch}]/pages/{name}
+    final parts = Uri.parse(resourceUrl).pathSegments;
+    final slug = parts.length > 1 ? parts[1] : '';
+    await LocalPrefs.setStoreOrgSlug(storeId, slug);
+    await LocalPrefs.setOwnLandingPage(pageKey, storeId, own);
+    return own ? 'store:$storeId' : 'org:$slug';
+  }
+
+  /// Whether a page of [scope] may be shown for [storeId]: a branch's own
+  /// page only there; the organization's page on any of its branches that has
+  /// none of its own.
+  static bool fits(String pageKey, String? scope, int? storeId) {
+    if (scope == null || storeId == null) return false;
+    if (scope == 'store:$storeId') return true;
+    return scope == 'org:${LocalPrefs.storeOrgSlug(storeId)}' &&
+        !LocalPrefs.hasOwnLandingPage(pageKey, storeId);
   }
 
   /// Last persisted content hash for [pageKey]; null if never downloaded.

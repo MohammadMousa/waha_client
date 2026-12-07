@@ -1,3 +1,4 @@
+import 'dart:math' show max;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -86,10 +87,10 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
         ),
       );
     } else {
-      body = GridView.builder(
+      body = LayoutBuilder(builder: (context, box) => GridView.builder(
         padding: const EdgeInsets.all(16),
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2,
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: max(2, box.maxWidth ~/ 240),
           childAspectRatio: 1.1,
           crossAxisSpacing: 12,
           mainAxisSpacing: 12,
@@ -107,7 +108,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
             ),
           );
         },
-      );
+      ));
     }
 
     return Scaffold(
@@ -115,7 +116,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
         title: l10n.categoriesTitle,
       ),
       bottomNavigationBar:
-          const WahaBottomNav(current: BottomNavTab.categories),
+          const WahaBottomNav(current: BottomNavTab.search),
       body: body,
     );
   }

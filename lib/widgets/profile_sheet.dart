@@ -7,8 +7,10 @@ import '../screens/sessions_screen.dart';
 import '../services/api_client.dart';
 import '../state/auth_service.dart';
 import '../state/locale_service.dart';
+import '../state/profile_service.dart';
 import '../state/store_config_service.dart';
 import '../utils/locale_name.dart';
+import 'my_avatar.dart';
 
 /// Profile bottom sheet — shown from the AppBar profile icon in Normal mode.
 /// Contains: session info, language switcher, store/orders/logout actions.
@@ -21,17 +23,12 @@ class ProfileSheet extends StatefulWidget {
 
 class _ProfileSheetState extends State<ProfileSheet> {
   bool _loggingOut = false;
-  String? _name; // "First Last" from the profile; the phone shows until it loads
 
   @override
   void initState() {
     super.initState();
-    final token = authService.token;
-    if (token != null) {
-      context.read<ApiClient>().getProfileName(token).then((n) {
-        if (mounted && n != null) setState(() => _name = n);
-      });
-    }
+    // The name may have changed on another device since it was loaded.
+    profileService.load(context.read<ApiClient>(), refresh: true);
   }
 
   Future<void> _logout() async {
@@ -51,6 +48,8 @@ class _ProfileSheetState extends State<ProfileSheet> {
     final l10n = AppLocalizations.of(context)!;
     final scheme = Theme.of(context).colorScheme;
     final loggedIn = authService.isLoggedIn;
+    // "First Last"; the username shows until it loads.
+    final name = context.watch<ProfileService>().profile?.fullName;
     final cfg = context.watch<StoreConfigService>();
     final displayName = cfg.storeDisplayName != null
         ? localeName(cfg.storeDisplayName!, Localizations.localeOf(context).languageCode)
@@ -82,27 +81,19 @@ class _ProfileSheetState extends State<ProfileSheet> {
             const SizedBox(height: 20),
 
             // Avatar
-            CircleAvatar(
-              radius: 32,
-              backgroundColor: scheme.primaryContainer,
-              child: Icon(
-                loggedIn ? Icons.person_rounded : Icons.person_outline,
-                size: 36,
-                color: scheme.onPrimaryContainer,
-              ),
-            ),
+            const MyAvatar(radius: 32),
             const SizedBox(height: 12),
 
             // Name / guest label
             if (loggedIn) ...[
               Text(
-                _name ?? authService.username ?? '',
+                name ?? authService.username ?? '',
                 style: Theme.of(context)
                     .textTheme
                     .titleMedium
                     ?.copyWith(fontWeight: FontWeight.w700),
               ),
-              if (_name != null && authService.username != null) ...[
+              if (name != null && authService.username != null) ...[
                 const SizedBox(height: 2),
                 Text(
                   authService.username!,
@@ -151,6 +142,17 @@ class _ProfileSheetState extends State<ProfileSheet> {
             const Divider(),
             const SizedBox(height: 8),
 
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: Icon(Icons.settings_outlined, color: scheme.primary),
+              title: Text(l10n.navSettings),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () {
+                final nav = Navigator.of(context);
+                nav.pop();
+                nav.pushNamed(Routes.settings);
+              },
+            ),
             if (loggedIn) ...[
               ListTile(
                 contentPadding: EdgeInsets.zero,

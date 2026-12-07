@@ -4,8 +4,10 @@ class Store {
   final Map<String, String>? displayName; // {"ar": "...", "en": "..."} — raw i18n blob, pick key client-side
   final String? currency;
   final int? imageResourceId;
+  final String? orgSlug; // the organization the branch belongs to
 
   const Store({
+    this.orgSlug,
     required this.id,
     required this.name,
     this.displayName,
@@ -28,5 +30,6 @@ class Store {
             ?.map((k, v) => MapEntry(k, v as String)),
         currency: json['currency'] as String?,
         imageResourceId: json['imageResourceId'] as int?,
+        orgSlug: json['orgSlug'] as String?,
       );
 }

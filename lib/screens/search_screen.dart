@@ -1,3 +1,4 @@
+import 'dart:math' show max;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -5,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../l10n/generated/app_localizations.dart';
 import '../models/product.dart';
+import '../router/app_router.dart';
 import '../services/api_client.dart';
 import '../state/auth_service.dart';
 import '../state/locale_service.dart';
@@ -103,7 +105,17 @@ class _SearchScreenState extends State<SearchScreen> {
     final lang = localeService.locale.languageCode;
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.searchTitle)),
+      appBar: AppBar(
+        title: Text(l10n.searchTitle),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.category_outlined),
+            tooltip: l10n.navCategories,
+            onPressed: () =>
+                Navigator.of(context).pushNamed(Routes.categories),
+          ),
+        ],
+      ),
       bottomNavigationBar: const WahaBottomNav(current: BottomNavTab.search),
       body: Column(
         children: [
@@ -127,10 +139,14 @@ class _SearchScreenState extends State<SearchScreen> {
                     : null,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(28),
-                  borderSide: BorderSide.none,
+                  borderSide: BorderSide(color: scheme.outlineVariant),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(28),
+                  borderSide: BorderSide(color: scheme.outlineVariant),
                 ),
                 filled: true,
-                fillColor: scheme.surfaceContainerHighest,
+                fillColor: scheme.surfaceContainerLowest,
                 contentPadding:
                     const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
               ),
@@ -185,10 +201,10 @@ class _SearchScreenState extends State<SearchScreen> {
       );
     }
 
-    return GridView.builder(
+    return LayoutBuilder(builder: (context, box) => GridView.builder(
       padding: const EdgeInsets.fromLTRB(12, 4, 12, 80),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 3,
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: max(3, box.maxWidth ~/ 200),
         childAspectRatio: 0.68,
         crossAxisSpacing: 8,
         mainAxisSpacing: 8,
@@ -247,7 +263,7 @@ class _SearchScreenState extends State<SearchScreen> {
           ),
         );
       },
-    );
+    ));
   }
 }
 

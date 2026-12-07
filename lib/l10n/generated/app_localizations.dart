@@ -1705,6 +1705,456 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Secure payment'**
   String get paymentSheetTitle;
+
+  /// No description provided for @notImplemented.
+  ///
+  /// In en, this message translates to:
+  /// **'Not implemented yet'**
+  String get notImplemented;
+
+  /// No description provided for @aboutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'About Waha'**
+  String get aboutTitle;
+
+  /// No description provided for @aboutDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Your everyday shopping oasis: order ahead for pickup or delivery, or scan and pay in the store.'**
+  String get aboutDescription;
+
+  /// No description provided for @aboutFresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Fresh'**
+  String get aboutFresh;
+
+  /// No description provided for @aboutFast.
+  ///
+  /// In en, this message translates to:
+  /// **'Fast'**
+  String get aboutFast;
+
+  /// No description provided for @aboutSecure.
+  ///
+  /// In en, this message translates to:
+  /// **'Secure'**
+  String get aboutSecure;
+
+  /// No description provided for @aboutTerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Terms of use'**
+  String get aboutTerms;
+
+  /// No description provided for @aboutPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy policy'**
+  String get aboutPrivacy;
+
+  /// No description provided for @aboutContact.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact us'**
+  String get aboutContact;
+
+  /// No description provided for @rateApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate the app'**
+  String get rateApp;
+
+  /// No description provided for @settingsAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get settingsAccount;
+
+  /// No description provided for @settingsPaymentMethods.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment methods'**
+  String get settingsPaymentMethods;
+
+  /// No description provided for @settingsPreferences.
+  ///
+  /// In en, this message translates to:
+  /// **'Preferences'**
+  String get settingsPreferences;
+
+  /// No description provided for @settingsAppearance.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get settingsAppearance;
+
+  /// No description provided for @themeLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Light'**
+  String get themeLight;
+
+  /// No description provided for @themeAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get themeAuto;
+
+  /// No description provided for @themeDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark'**
+  String get themeDark;
+
+  /// No description provided for @settingsDefaultMethod.
+  ///
+  /// In en, this message translates to:
+  /// **'Default method'**
+  String get settingsDefaultMethod;
+
+  /// No description provided for @settingsDelivery.
+  ///
+  /// In en, this message translates to:
+  /// **'Delivery'**
+  String get settingsDelivery;
+
+  /// No description provided for @settingsNotifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get settingsNotifications;
+
+  /// No description provided for @notifyOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Order updates'**
+  String get notifyOrders;
+
+  /// No description provided for @notifyOffers.
+  ///
+  /// In en, this message translates to:
+  /// **'Offers & coupons'**
+  String get notifyOffers;
+
+  /// No description provided for @notifyCart.
+  ///
+  /// In en, this message translates to:
+  /// **'Cart reminders'**
+  String get notifyCart;
+
+  /// No description provided for @settingsPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy & security'**
+  String get settingsPrivacy;
+
+  /// No description provided for @settingsBiometric.
+  ///
+  /// In en, this message translates to:
+  /// **'Biometric sign-in'**
+  String get settingsBiometric;
+
+  /// No description provided for @settingsDownloadData.
+  ///
+  /// In en, this message translates to:
+  /// **'Download my data'**
+  String get settingsDownloadData;
+
+  /// No description provided for @settingsDeleteAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get settingsDeleteAccount;
+
+  /// No description provided for @settingsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Help'**
+  String get settingsHelp;
+
+  /// No description provided for @settingsSupport.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact support'**
+  String get settingsSupport;
+
+  /// No description provided for @settingsFaq.
+  ///
+  /// In en, this message translates to:
+  /// **'FAQ'**
+  String get settingsFaq;
+
+  /// No description provided for @versionLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String versionLabel(String version);
+
+  /// No description provided for @devTapsLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} more taps to enable developer options'**
+  String devTapsLeft(int count);
+
+  /// No description provided for @devEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Developer options enabled'**
+  String get devEnabled;
+
+  /// No description provided for @navAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Account'**
+  String get navAccount;
+
+  /// No description provided for @homeShopByCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Shop by category'**
+  String get homeShopByCategory;
+
+  /// No description provided for @homeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get homeAll;
+
+  /// No description provided for @checkoutSummaryTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Order summary'**
+  String get checkoutSummaryTitle;
+
+  /// No description provided for @checkoutMoreItems.
+  ///
+  /// In en, this message translates to:
+  /// **'+ {count} more items'**
+  String checkoutMoreItems(int count);
+
+  /// No description provided for @buyAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Buy again'**
+  String get buyAgain;
+
+  /// No description provided for @buyAgainSomeMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Some items are no longer available'**
+  String get buyAgainSomeMissing;
+
+  /// No description provided for @buyAgainNone.
+  ///
+  /// In en, this message translates to:
+  /// **'None of these items are available now'**
+  String get buyAgainNone;
+
+  /// No description provided for @buyAgainFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not add the items. Try again.'**
+  String get buyAgainFailed;
+
+  /// No description provided for @profileEditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'My profile'**
+  String get profileEditTitle;
+
+  /// No description provided for @profileDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal details'**
+  String get profileDetails;
+
+  /// No description provided for @profileFirstName.
+  ///
+  /// In en, this message translates to:
+  /// **'First name'**
+  String get profileFirstName;
+
+  /// No description provided for @profileLastName.
+  ///
+  /// In en, this message translates to:
+  /// **'Last name'**
+  String get profileLastName;
+
+  /// No description provided for @profileEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get profileEmail;
+
+  /// No description provided for @profileGender.
+  ///
+  /// In en, this message translates to:
+  /// **'Gender'**
+  String get profileGender;
+
+  /// No description provided for @profileMale.
+  ///
+  /// In en, this message translates to:
+  /// **'Male'**
+  String get profileMale;
+
+  /// No description provided for @profileFemale.
+  ///
+  /// In en, this message translates to:
+  /// **'Female'**
+  String get profileFemale;
+
+  /// No description provided for @profileBirthDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Date of birth'**
+  String get profileBirthDate;
+
+  /// No description provided for @profileSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile saved'**
+  String get profileSaved;
+
+  /// No description provided for @profileLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load your profile'**
+  String get profileLoadFailed;
+
+  /// No description provided for @profileSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save. Try again.'**
+  String get profileSaveFailed;
+
+  /// No description provided for @profileCheckDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the details and try again'**
+  String get profileCheckDetails;
+
+  /// No description provided for @profileSessionEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'Your session has ended. Log in again.'**
+  String get profileSessionEnded;
+
+  /// No description provided for @profileEmailTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'This email is used by another account'**
+  String get profileEmailTaken;
+
+  /// No description provided for @profilePhoneTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone number is used by another account'**
+  String get profilePhoneTaken;
+
+  /// No description provided for @profileInvalidEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid email'**
+  String get profileInvalidEmail;
+
+  /// No description provided for @passwordChangeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Change password'**
+  String get passwordChangeTitle;
+
+  /// No description provided for @passwordCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Current password'**
+  String get passwordCurrent;
+
+  /// No description provided for @passwordNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New password'**
+  String get passwordNew;
+
+  /// No description provided for @passwordRepeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Repeat new password'**
+  String get passwordRepeat;
+
+  /// No description provided for @passwordTooShort.
+  ///
+  /// In en, this message translates to:
+  /// **'At least 8 characters'**
+  String get passwordTooShort;
+
+  /// No description provided for @passwordNoEdgeSpaces.
+  ///
+  /// In en, this message translates to:
+  /// **'No spaces at the start or end'**
+  String get passwordNoEdgeSpaces;
+
+  /// No description provided for @passwordMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'The passwords do not match'**
+  String get passwordMismatch;
+
+  /// No description provided for @passwordCurrentWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'The current password is wrong'**
+  String get passwordCurrentWrong;
+
+  /// No description provided for @passwordChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Password changed'**
+  String get passwordChanged;
+
+  /// No description provided for @passwordChangeFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not change the password. Try again.'**
+  String get passwordChangeFailed;
+
+  /// No description provided for @passwordSignsOutOthers.
+  ///
+  /// In en, this message translates to:
+  /// **'Your other devices will be signed out.'**
+  String get passwordSignsOutOthers;
+
+  /// No description provided for @avatarChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change picture'**
+  String get avatarChange;
+
+  /// No description provided for @avatarCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'Take a photo'**
+  String get avatarCamera;
+
+  /// No description provided for @avatarGallery.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose from gallery'**
+  String get avatarGallery;
+
+  /// No description provided for @avatarRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove picture'**
+  String get avatarRemove;
+
+  /// No description provided for @avatarFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not change the picture'**
+  String get avatarFailed;
 }
 
 class _AppLocalizationsDelegate

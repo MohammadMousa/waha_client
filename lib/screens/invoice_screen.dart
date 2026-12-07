@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../theme/app_theme.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../models/order.dart';
 import '../models/payment_method.dart';
@@ -19,6 +20,7 @@ import '../state/order_flow_controller.dart';
 import '../services/trace_log.dart';
 import '../state/store_config_service.dart';
 import '../utils/locale_name.dart';
+import '../widgets/buy_again_button.dart';
 import '../widgets/payment_sheet.dart';
 
 enum _Phase { loading, loaded, paying, waiting, paid, cancelled }
@@ -564,6 +566,12 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
             const SizedBox(height: 16),
             _CollapsibleItems(order: order, currency: currency, l10n: l10n),
           ],
+          if (order != null &&
+              order.items.isNotEmpty &&
+              browsingModeService.mode == BrowsingMode.normal) ...[
+            const SizedBox(height: 16),
+            BuyAgainButton(order: order),
+          ],
           const SizedBox(height: 24),
           SizedBox(
             width: double.infinity,
@@ -586,11 +594,16 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
     final isNormal = browsingModeService.mode == BrowsingMode.normal;
     final isKiosk = browsingModeService.mode == BrowsingMode.kiosk;
 
-    return SingleChildScrollView(
+    return _InvoiceColumns(
       padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
+      side: (wide) => [
+        _CollapsibleItems(
+            order: order,
+            currency: currency,
+            l10n: l10n,
+            initiallyExpanded: wide),
+      ],
+      main: [
           // Invoice header card
           _InvoiceHeaderCard(order: order, currency: currency, l10n: l10n, methods: _methods),
           const SizedBox(height: 16),
@@ -671,10 +684,6 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
                 ],
               ),
             ),
-          const SizedBox(height: 24),
-
-          // Collapsible items
-          _CollapsibleItems(order: order, currency: currency, l10n: l10n),
 
           // Share row — hidden in kiosk (QR is in the header card)
           if (!isKiosk && isNormal) ...[
@@ -685,8 +694,7 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
               onPressed: () => _shareInvoice(order),
             ),
           ],
-        ],
-      ),
+      ],
     );
   }
 
@@ -725,12 +733,20 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
     final currency =
         storeConfigService.storeCurrency ?? order?.currency;
 
-    return SingleChildScrollView(
+    return _InvoiceColumns(
       padding: const EdgeInsets.all(24),
-      child: Column(
-        children: [
+      side: (wide) => [
+        if (order != null)
+          _CollapsibleItems(
+              order: order,
+              currency: currency,
+              l10n: l10n,
+              initiallyExpanded: wide),
+      ],
+      main: [
           // Big paid checkmark
-          Container(
+          Center(
+            child: Container(
             width: 100,
             height: 100,
             decoration: BoxDecoration(
@@ -738,11 +754,13 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
               color: Colors.green.shade50,
             ),
             child: const Icon(Icons.check_circle_rounded,
-                color: Colors.green, size: 64),
+                color: AppColors.success, size: 64),
+          ),
           ),
           const SizedBox(height: 16),
           Text(
             l10n.invoicePaid,
+            textAlign: TextAlign.center,
             style: Theme.of(context)
                 .textTheme
                 .headlineMedium
@@ -760,8 +778,6 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
               l10n: l10n,
               showStatusBadge: false,
             ),
-            const SizedBox(height: 16),
-            _CollapsibleItems(order: order, currency: currency, l10n: l10n),
 
           ],
 
@@ -774,6 +790,10 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
             ),
           ),
           if (order != null && browsingModeService.mode == BrowsingMode.normal) ...[
+            if (order.items.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              BuyAgainButton(order: order),
+            ],
             const SizedBox(height: 8),
             SizedBox(
               width: double.infinity,
@@ -784,11 +804,47 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
               ),
             ),
           ],
-        ],
-      ),
+      ],
     );
   }
 }
+
+/// One column on a phone, with [side] above the buttons' end; on a wide
+/// screen [main] and [side] sit next to each other.
+class _InvoiceColumns extends StatelessWidget {
+  final EdgeInsets padding;
+  final List<Widget> main;
+  final List<Widget> Function(bool wide) side;
+
+  const _InvoiceColumns(
+      {required this.padding, required this.main, required this.side});
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, box) {
+        final wide = box.maxWidth >= 760;
+        Widget column(List<Widget> children) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: children);
+        return SingleChildScrollView(
+          padding: padding,
+          child: wide
+              ? Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: column(main)),
+                    const SizedBox(width: 20),
+                    Expanded(child: column(side(true))),
+                  ],
+                )
+              : column([...main, const SizedBox(height: 16), ...side(false)]),
+        );
+      },
+    );
+  }
+}
+
 
 // ── Invoice header card ───────────────────────────────────────────────────────
 
@@ -908,8 +964,7 @@ class _InvoiceHeaderCard extends StatelessWidget {
     }
 
     return Card(
-      elevation: 0,
-      color: scheme.primaryContainer.withOpacity(0.3),
+      color: scheme.primaryContainer,
       shape:
           RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
@@ -1105,16 +1160,20 @@ class _CollapsibleItems extends StatefulWidget {
   final WahaOrder order;
   final String? currency;
   final AppLocalizations l10n;
+  final bool initiallyExpanded;
 
   const _CollapsibleItems(
-      {required this.order, required this.currency, required this.l10n});
+      {required this.order,
+      required this.currency,
+      required this.l10n,
+      this.initiallyExpanded = false});
 
   @override
   State<_CollapsibleItems> createState() => _CollapsibleItemsState();
 }
 
 class _CollapsibleItemsState extends State<_CollapsibleItems> {
-  bool _expanded = false;
+  late bool _expanded = widget.initiallyExpanded;
 
   @override
   Widget build(BuildContext context) {
@@ -1123,10 +1182,6 @@ class _CollapsibleItemsState extends State<_CollapsibleItems> {
     final lang = localeService.locale.languageCode;
 
     return Card(
-      elevation: 0,
-      color: scheme.surfaceVariant.withOpacity(0.4),
-      shape:
-          RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       child: Column(
         children: [
           InkWell(

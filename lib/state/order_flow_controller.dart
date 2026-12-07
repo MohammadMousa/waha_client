@@ -140,6 +140,55 @@ class OrderFlowController extends ChangeNotifier {
     unawaited(_refreshQuote());
   }
 
+  // ---- Buy again -------------------------------------------------------
+
+  /// Puts a past order's items into the cart, on top of what is there, at
+  /// today's prices. Every item is checked first, so a network failure adds
+  /// nothing. Returns the lines that can no longer be bought here.
+  Future<List<QuoteLine>> addFromOrder(WahaOrder past) async {
+    final storeId = storeConfigService.storeId;
+    if (storeId == null) throw StateError('No store configured');
+    final found = <(Product, int)>[];
+    final skipped = <QuoteLine>[];
+    _setBusy(true);
+    try {
+      for (final line in past.items) {
+        try {
+          final code = line.barcode;
+          final product = code == null || code.isEmpty
+              ? await _api.getProductDetail(line.productId)
+              : await _api.getProductByBarcode(code, storeId);
+          // A barcode can have moved to another product since.
+          if (product.id == line.productId && product.active) {
+            found.add((product, line.quantity));
+          } else {
+            skipped.add(line);
+          }
+        } on ProductNotFoundException {
+          skipped.add(line);
+        } on ProductNotSellableException {
+          skipped.add(line);
+        }
+      }
+      for (final (product, quantity) in found) {
+        final existing = cart.where((c) => c.productId == product.id);
+        if (existing.isNotEmpty) {
+          existing.first.quantity += quantity;
+        } else {
+          cart.add(CartItem(
+              productId: product.id,
+              name: product.name,
+              quantity: quantity,
+              imageResourceId: product.imageResourceId));
+        }
+      }
+    } finally {
+      _setBusy(false);
+    }
+    if (found.isNotEmpty) unawaited(_refreshQuote());
+    return skipped;
+  }
+
   // ---- Cart ------------------------------------------------------------
 
   Future<void> updateQuantity(int productId, int quantity) async {

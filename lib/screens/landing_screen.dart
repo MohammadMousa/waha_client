@@ -1,4 +1,5 @@
 import 'dart:io' show Platform;
+import 'dart:math' show max;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
@@ -7,6 +8,8 @@ import 'package:webview_flutter/webview_flutter.dart';
 
 import 'dart:async';
 
+import '../theme/app_theme.dart';
+import '../models/category.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../models/product.dart';
 import '../router/app_router.dart';
@@ -17,7 +20,6 @@ import '../services/local_prefs.dart';
 import '../services/trace_log.dart';
 import '../state/auth_service.dart';
 import '../state/locale_service.dart';
-import '../state/permission_service.dart';
 import '../state/browsing_mode_service.dart';
 import '../state/order_flow_controller.dart';
 import '../state/store_config_service.dart';
@@ -26,7 +28,9 @@ import '../utils/scan_actions.dart';
 import '../widgets/product_detail_sheet.dart';
 import '../widgets/product_image.dart';
 import '../widgets/waha_app_bar.dart';
+import '../widgets/main_nav.dart' show isWideLayout;
 import '../widgets/waha_bottom_nav.dart';
+import '../widgets/waha_top_bar.dart';
 import '../config/app_config.dart';
 
 class LandingScreen extends StatefulWidget {
@@ -39,6 +43,7 @@ class LandingScreen extends StatefulWidget {
 class _LandingScreenState extends State<LandingScreen> {
   String? _html;      // HTML string loaded from cache (or freshly downloaded)
   String? _shownKey;  // which page key is currently displayed
+  String? _shownScope; // whose page it is (see LandingCache.fits)
   bool _cacheChecked = false; // true once local file I/O is done
 
   // ── update gate ──────────────────────────────────────────────────────────
@@ -123,36 +128,55 @@ class _LandingScreenState extends State<LandingScreen> {
 
   // ── page-key resolution ───────────────────────────────────────────────────
 
-  /// Page key to load at startup — uses the last-saved key for normal mode so
-  /// returning admins don't briefly see the client page.
-  String _startupKey(BrowsingMode mode) => switch (mode) {
+  /// One page per mode. Every Normal-mode user, staff included, gets the
+  /// client page.
+  String _pageKey(BrowsingMode mode) => switch (mode) {
     BrowsingMode.kiosk    => 'KIOSK_LANDING',
     BrowsingMode.shopping => 'SHOPPING_LANDING',
-    BrowsingMode.normal   => LocalPrefs.landingNormalKey ?? 'CLIENT_LANDING',
-  };
-
-  /// Page key once auth is resolved — now we know the user's actual role.
-  String _authKey(BrowsingMode mode) => switch (mode) {
-    BrowsingMode.kiosk    => 'KIOSK_LANDING',
-    BrowsingMode.shopping => 'SHOPPING_LANDING',
-    BrowsingMode.normal   => permissionService.can('MANAGE_STORES')
-                               ? 'ADMIN_LANDING'
-                               : 'CLIENT_LANDING',
+    BrowsingMode.normal   => 'CLIENT_LANDING',
   };
 
   // ── startup: read local cache ─────────────────────────────────────────────
 
   Future<void> _loadFromCache() async {
     final mode = browsingModeService.mode;
-    final pageKey = _startupKey(mode);
-    final html = await LandingCache.readHtml(pageKey);
-    if (mounted) {
-      setState(() {
-        _html = html;
-        _shownKey = html != null ? pageKey : null;
-        _cacheChecked = true;
-      });
-    }
+    final pageKey = _pageKey(mode);
+    final saved = await LandingCache.readHtml(pageKey);
+    if (!mounted) return;
+    // A newer answer from the server may already be on screen.
+    if (_html != null) return;
+    // Normal mode: only a copy that belongs to the selected branch.
+    final scope = LocalPrefs.landingScope(pageKey);
+    final usable = mode != BrowsingMode.normal ||
+        LandingCache.fits(pageKey, scope, storeConfigService.storeId);
+    final html = usable ? saved : null;
+    setState(() {
+      _html = html;
+      _shownKey = html != null ? pageKey : null;
+      _shownScope = html != null ? scope : null;
+      _cacheChecked = true;
+    });
+  }
+
+  /// Normal mode, after the store changed: drop a page that belongs
+  /// elsewhere, and show the saved copy if it fits the new store.
+  void _followStore() {
+    final mode = browsingModeService.mode;
+    if (mode != BrowsingMode.normal) return;
+    final keep = _html != null &&
+        LandingCache.fits(
+            _pageKey(mode), _shownScope, storeConfigService.storeId);
+    setState(() {
+      // The rebuild also reloads the built-in home for the new store.
+      if (!keep) _dropPage();
+    });
+    if (!keep) _loadFromCache();
+  }
+
+  void _dropPage() {
+    _html = null;
+    _shownKey = null;
+    _shownScope = null;
   }
 
   // ── background update ────────────────────────────────────────────────────
@@ -166,25 +190,29 @@ class _LandingScreenState extends State<LandingScreen> {
     final currentToken = authService.token;
 
     // Store switched → re-check (different store may have a different page).
-    if (currentStore != null && currentStore != _lastStoreId) {
+    if (currentStore != _lastStoreId) {
       _lastStoreId = currentStore;
       _updateDispatched = false;
+      _followStore();
       _log('🔄 Store changed → scheduling re-fetch');
     }
 
-    // Token changed (fresh login, expiry + re-auth) → re-check.
+    // Token changed (fresh login, logout, expiry + re-auth) → re-check.
     // This is the main guard against serving a stale cache indefinitely:
     // whenever the kiosk has to re-authenticate, it will pull the latest page.
-    if (currentToken != null && currentToken != _lastToken) {
+    if (currentToken != _lastToken) {
       _lastToken = currentToken;
       _updateDispatched = false;
-      _log('🔄 Token refreshed → scheduling re-fetch');
+      _log('🔄 Token changed → scheduling re-fetch');
     }
 
     if (!_updateDispatched) {
       final hasToken = currentToken != null;
       final hasStore = currentStore != null;
-      if (hasToken && hasStore) {
+      // Anyone may see the Normal-mode page; kiosk and shopping devices work
+      // only with a session.
+      final needsToken = browsingModeService.mode != BrowsingMode.normal;
+      if (hasStore && (hasToken || !needsToken)) {
         _updateDispatched = true;
         _backgroundUpdateLanding();
         _startPeriodicCheck();
@@ -249,30 +277,51 @@ class _LandingScreenState extends State<LandingScreen> {
 
   Future<void> _backgroundUpdateLanding() async {
     final mode = browsingModeService.mode;
-    final pageKey = _authKey(mode);
+    final pageKey = _pageKey(mode);
+    // The Normal-mode page depends on the selected store alone, so it is asked
+    // for without the login.
+    final normal = mode == BrowsingMode.normal;
+    final session = authService.token;
+    final token = normal ? null : session;
+    final storeId = storeConfigService.storeId;
+    if (!mounted || (normal && storeId == null)) return;
+    // An answer for an earlier login or store must not replace a newer one.
+    bool outdated() =>
+        !mounted ||
+        session != authService.token ||
+        storeId != storeConfigService.storeId;
 
-    // Persist the resolved normal-mode key so next cold start is correct.
-    if (mode == BrowsingMode.normal) {
-      await LocalPrefs.setLandingNormalKey(pageKey);
-    }
-
-    if (!mounted) return;
     _log('▶ Fetching $pageKey from server…');
 
     final api = context.read<ApiClient>();
     try {
-      final info = await api.getLandingPage(pageKey, authService.token);
+      final info = await api.getLandingPage(pageKey, token,
+          storeId: normal ? storeId : null);
+      if (outdated()) return;
 
       if (info == null) {
         _log('⚠ $pageKey — no page configured on server (404)');
-        // No page configured — clear stale state if showing a different key.
-        if (mounted && _shownKey != null && _shownKey != pageKey) {
-          setState(() { _html = null; _shownKey = null; });
+        if (normal) {
+          // Nothing for this store: forget a saved copy that claimed to fit,
+          // and show the built-in home.
+          if (LandingCache.fits(
+              pageKey, LocalPrefs.landingScope(pageKey), storeId)) {
+            await LocalPrefs.setLandingScope(pageKey, null);
+          }
+          if (!outdated() && _html != null) setState(_dropPage);
+        } else if (_shownKey != null && _shownKey != pageKey) {
+          // No page configured — clear stale state if showing a different key.
+          setState(_dropPage);
         }
         return;
       }
 
       await LocalPrefs.setLandingResourceUrl(pageKey, info.resourceUrl);
+      final scope = normal
+          ? await LandingCache.learnPage(pageKey, storeId!,
+              own: info.scope == 'local', resourceUrl: info.resourceUrl)
+          : null;
+      if (outdated()) return;
 
       final savedHash = LandingCache.cachedHash(pageKey);
       final keyChanged = _shownKey != pageKey;
@@ -284,28 +333,32 @@ class _LandingScreenState extends State<LandingScreen> {
 
       if (!keyChanged && !hashChanged) {
         _log('✓ $pageKey — already up to date, keeping cached version');
+        _shownScope = scope;
+        await LocalPrefs.setLandingScope(pageKey, scope);
         return;
       }
 
-      String html;
-      if (hashChanged) {
-        _log('⬇ $pageKey — downloading updated HTML…');
-        html = await api.fetchResourceContent(info.resourceUrl, authService.token);
-        await LandingCache.writeHtml(pageKey, html, info.contentHash);
-        _log('✅ $pageKey — new version saved (${html.length} chars), updating display');
+      var html = hashChanged ? '' : await LandingCache.readHtml(pageKey) ?? '';
+      if (html.isEmpty) {
+        _log('⬇ $pageKey — downloading HTML…');
+        html = await api.fetchResourceContent(info.resourceUrl, token);
+        if (outdated()) return;
+        await LandingCache.writeHtml(pageKey, html, info.contentHash,
+            scope: scope);
+        _log('✅ $pageKey — saved (${html.length} chars), updating display');
       } else {
-        _log('📂 $pageKey — hash same but key changed, loading from cache…');
-        html = await LandingCache.readHtml(pageKey) ?? '';
-        if (html.isEmpty) {
-          _log('⬇ $pageKey — cache miss, downloading…');
-          html = await api.fetchResourceContent(info.resourceUrl, authService.token);
-          await LandingCache.writeHtml(pageKey, html, info.contentHash);
-          _log('✅ $pageKey — downloaded and cached (${html.length} chars)');
-        }
+        await LocalPrefs.setLandingScope(pageKey, scope);
       }
 
-      if (mounted) setState(() { _html = html; _shownKey = pageKey; });
+      if (!outdated()) {
+        setState(() {
+          _html = html;
+          _shownKey = pageKey;
+          _shownScope = scope;
+        });
+      }
     } catch (e) {
+      // A network failure keeps what is on screen, which fits this store.
       _log('❌ $pageKey — background update failed: $e');
     }
   }
@@ -337,7 +390,8 @@ class _LandingScreenState extends State<LandingScreen> {
     }
 
     return switch (mode) {
-      BrowsingMode.normal => const _NormalLanding(),
+      BrowsingMode.normal =>
+        _NormalLanding(key: ValueKey(storeConfigService.storeId)),
       _                   => const _ScanLanding(),
     };
   }
@@ -544,11 +598,8 @@ class _WebViewLandingState extends State<_WebViewLanding> {
       case 'orders_screen':
         Navigator.of(context).pushNamed(Routes.orders);
       case 'settings_screen':
-        // Settings is for users with an edit permission only; the route
-        // guard enforces this too, this just avoids a pointless bounce.
-        if (permissionService.canOpenDevTools) {
-          Navigator.of(context).pushNamed(Routes.settings);
-        }
+        // The route guard decides (Shopping mode needs developer options).
+        Navigator.of(context).pushNamed(Routes.settings);
     }
   }
 
@@ -604,7 +655,9 @@ class _WebViewLandingState extends State<_WebViewLanding> {
         ?? _resolveAppTitle(storeConfig, widget.lang, l10n);
 
     return Scaffold(
-      appBar: WahaAppBar(title: title),
+      appBar: isWideLayout(context)
+          ? const WahaTopBar(current: BottomNavTab.home)
+          : WahaAppBar(title: title) as PreferredSizeWidget,
       bottomNavigationBar: const WahaBottomNav(current: BottomNavTab.home),
       body: WebViewWidget(controller: _controller),
     );
@@ -614,7 +667,7 @@ class _WebViewLandingState extends State<_WebViewLanding> {
 // ── Normal mode: home page ────────────────────────────────────────────────────
 
 class _NormalLanding extends StatefulWidget {
-  const _NormalLanding();
+  const _NormalLanding({super.key});
 
   @override
   State<_NormalLanding> createState() => _NormalLandingState();
@@ -622,12 +675,16 @@ class _NormalLanding extends StatefulWidget {
 
 class _NormalLandingState extends State<_NormalLanding> {
   List<Product>? _recentProducts;
+  List<Category> _categories = const [];
   bool _loadingRecent = false;
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _loadRecent());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _loadRecent();
+      _loadCategories();
+    });
   }
 
   Future<void> _loadRecent() async {
@@ -647,6 +704,40 @@ class _NormalLandingState extends State<_NormalLanding> {
     }
   }
 
+  Future<void> _loadCategories() async {
+    final storeId = authService.sessionStoreId ?? storeConfigService.storeId;
+    if (storeId == null || !mounted) return;
+    try {
+      final all =
+          await context.read<ApiClient>().getCategories(storeId: storeId);
+      final top = all.where((c) => c.parentId == null).toList();
+      if (mounted) setState(() => _categories = top);
+    } catch (_) {
+      // Non-fatal — "See all" still opens the categories screen.
+    }
+  }
+
+  void _openCategory(Category c, String name) => Navigator.of(context)
+      .pushNamed(Routes.browse, arguments: {'categoryId': c.id, 'title': name});
+
+  Widget _sectionTitle(String title, VoidCallback onSeeAll) => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(title,
+                style: Theme.of(context)
+                    .textTheme
+                    .titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w700)),
+            TextButton(
+              onPressed: onSeeAll,
+              child: Text(AppLocalizations.of(context)!.seeAll),
+            ),
+          ],
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -659,148 +750,133 @@ class _NormalLandingState extends State<_NormalLanding> {
     final lang = Localizations.localeOf(context).languageCode;
     final appTitle = _resolveAppTitle(storeConfig, lang, l10n);
 
+    final wide = isWideLayout(context);
+
+    final products = CustomScrollView(
+      slivers: [
+        // Search and category tiles: the wide layout has the top bar and the
+        // sidebar instead.
+        if (!wide) ...[
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+              child: Card(
+                shape: StadiumBorder(
+                    side: BorderSide(color: scheme.outlineVariant)),
+                child: ListTile(
+                  leading: Icon(Icons.search, color: scheme.onSurfaceVariant),
+                  title: Text(l10n.homeSearchHint,
+                      style: TextStyle(
+                          color: scheme.onSurfaceVariant, fontSize: 14)),
+                  onTap: () => Navigator.of(context).pushNamed(Routes.search),
+                ),
+              ),
+            ),
+          ),
+          SliverToBoxAdapter(
+            child: _sectionTitle(l10n.homeShopByCategory,
+                () => Navigator.of(context).pushNamed(Routes.categories)),
+          ),
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            sliver: SliverLayoutBuilder(
+              builder: (context, box) {
+                final columns = max(3, box.crossAxisExtent ~/ 150);
+                return SliverGrid.count(
+                  crossAxisCount: columns,
+                  crossAxisSpacing: 8,
+                  mainAxisSpacing: 8,
+                  childAspectRatio: 1,
+                  children: [
+                    for (final c in _categories.take(columns * 2))
+                      _CategoryTile(
+                        category: c,
+                        name: localeName(c.name, lang),
+                        onTap: () =>
+                            _openCategory(c, localeName(c.name, lang)),
+                      ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ],
+
+        SliverToBoxAdapter(
+          child: _sectionTitle(l10n.recentlyAdded,
+              () => Navigator.of(context).pushNamed(Routes.browse)),
+        ),
+        if (_loadingRecent)
+          const SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.symmetric(vertical: 24),
+              child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+            ),
+          )
+        else if (_recentProducts == null || _recentProducts!.isEmpty)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 24),
+              child: Center(
+                child: Text(l10n.browseEmpty,
+                    style: TextStyle(color: scheme.onSurfaceVariant)),
+              ),
+            ),
+          )
+        else
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            sliver: SliverLayoutBuilder(
+              builder: (context, box) => SliverGrid.builder(
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: max(2, box.crossAxisExtent ~/ 190),
+                  crossAxisSpacing: 10,
+                  mainAxisSpacing: 10,
+                  mainAxisExtent:
+                      124 + MediaQuery.textScalerOf(context).scale(62),
+                ),
+                itemCount: _recentProducts!.length,
+                itemBuilder: (context, i) => _RecentProductCard(
+                  product: _recentProducts![i],
+                  currency: currency,
+                ),
+              ),
+            ),
+          ),
+
+        // Bottom padding so content clears the View Cart bar
+        SliverToBoxAdapter(child: SizedBox(height: hasCart ? 80 : 16)),
+      ],
+    );
+
     return Scaffold(
-      appBar: WahaAppBar(title: appTitle),
+      appBar: wide
+          ? const WahaTopBar(current: BottomNavTab.home)
+          : WahaAppBar(title: appTitle) as PreferredSizeWidget,
       bottomNavigationBar: const WahaBottomNav(current: BottomNavTab.home),
       body: Stack(
         children: [
-          CustomScrollView(
-            slivers: [
-              // Search bar
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                  child: GestureDetector(
-                    onTap: () =>
-                        Navigator.of(context).pushNamed(Routes.search),
-                    child: Container(
-                      height: 50,
-                      decoration: BoxDecoration(
-                        color: scheme.surfaceVariant,
-                        borderRadius: BorderRadius.circular(28),
-                      ),
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Row(
-                        children: [
-                          Icon(Icons.search, color: scheme.outline),
-                          const SizedBox(width: 12),
-                          Text(
-                            l10n.homeSearchHint,
-                            style:
-                                TextStyle(color: scheme.outline, fontSize: 15),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-
-              // Quick actions: Browse + Categories only
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: _QuickActionCard(
-                          icon: Icons.grid_view_rounded,
-                          label: l10n.navBrowse,
-                          onTap: () =>
-                              Navigator.of(context).pushNamed(Routes.browse),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _QuickActionCard(
-                          icon: Icons.category_outlined,
-                          label: l10n.navCategories,
-                          onTap: () => Navigator.of(context)
-                              .pushNamed(Routes.categories),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-              // Recently Added section header
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        l10n.recentlyAdded,
-                        style: Theme.of(context)
-                            .textTheme
-                            .titleMedium
-                            ?.copyWith(fontWeight: FontWeight.w700),
-                      ),
-                      TextButton(
-                        onPressed: () =>
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1200),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (wide)
+                    SizedBox(
+                      width: 230,
+                      child: _CategorySidebar(
+                        categories: _categories,
+                        lang: lang,
+                        onAll: () =>
                             Navigator.of(context).pushNamed(Routes.browse),
-                        child: Text(l10n.seeAll),
+                        onCategory: _openCategory,
                       ),
-                    ],
-                  ),
-                ),
+                    ),
+                  Expanded(child: products),
+                ],
               ),
-
-              // Recently Added grid
-              if (_loadingRecent)
-                const SliverToBoxAdapter(
-                  child: Padding(
-                    padding: EdgeInsets.symmetric(vertical: 24),
-                    child: Center(
-                      child: SizedBox(
-                        width: 24,
-                        height: 24,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      ),
-                    ),
-                  ),
-                )
-              else if (_recentProducts == null || _recentProducts!.isEmpty)
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 24),
-                    child: Center(
-                      child: Text(
-                        l10n.browseEmpty,
-                        style: TextStyle(color: scheme.outline),
-                      ),
-                    ),
-                  ),
-                )
-              else
-                SliverToBoxAdapter(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Wrap(
-                      spacing: 10,
-                      runSpacing: 10,
-                      alignment: WrapAlignment.center,
-                      children: [
-                        for (final product in _recentProducts!)
-                          SizedBox(
-                            width: 145,
-                            child: _RecentProductCard(
-                              product: product,
-                              currency: currency,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-
-              // Bottom padding so content clears the View Cart bar
-              SliverToBoxAdapter(
-                child: SizedBox(height: hasCart ? 80 : 16),
-              ),
-            ],
+            ),
           ),
 
           // View Cart bar — pinned at bottom
@@ -817,6 +893,83 @@ class _NormalLandingState extends State<_NormalLanding> {
   }
 }
 
+class _CategorySidebar extends StatelessWidget {
+  final List<Category> categories;
+  final String lang;
+  final VoidCallback onAll;
+  final void Function(Category, String) onCategory;
+
+  const _CategorySidebar({
+    required this.categories,
+    required this.lang,
+    required this.onAll,
+    required this.onCategory,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    Widget row(IconData icon, String label, VoidCallback onTap) => ListTile(
+          dense: true,
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10)),
+          leading: Icon(icon, size: 20, color: scheme.primary),
+          title: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+          onTap: onTap,
+        );
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(12, 16, 4, 16),
+      children: [
+        row(Icons.grid_view_rounded, AppLocalizations.of(context)!.homeAll,
+            onAll),
+        for (final c in categories)
+          row(Icons.label_outline, localeName(c.name, lang),
+              () => onCategory(c, localeName(c.name, lang))),
+      ],
+    );
+  }
+}
+
+class _CategoryTile extends StatelessWidget {
+  final Category category;
+  final String name;
+  final VoidCallback onTap;
+
+  const _CategoryTile(
+      {required this.category, required this.name, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Card(
+      child: InkWell(
+        onTap: onTap,
+        child: Column(
+          children: [
+            Expanded(
+              child: category.imageResourceId != null
+                  ? ProductImage(
+                      imageResourceId: category.imageResourceId,
+                      width: double.infinity,
+                    )
+                  : Icon(Icons.category_outlined,
+                      size: 30, color: scheme.primary),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+              child: Text(name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                      fontSize: 11, fontWeight: FontWeight.w600)),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _RecentProductCard extends StatelessWidget {
   final Product product;
   final String? currency;
@@ -827,7 +980,7 @@ class _RecentProductCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final lang = Localizations.localeOf(context).languageCode;
-    final name = (product.name[lang] ?? product.name['en'] ?? '').toString();
+    final name = localeName(product.name, lang);
 
     return GestureDetector(
       onTap: () => showModalBottomSheet(
@@ -837,11 +990,11 @@ class _RecentProductCard extends StatelessWidget {
         builder: (_) => ProductDetailSheet(product: product),
       ),
       child: Container(
-        width: 130,
+        clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
-          color: scheme.surfaceVariant.withOpacity(0.5),
+          color: scheme.surfaceContainerLowest,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: scheme.outlineVariant, width: 0.5),
+          border: Border.all(color: scheme.outlineVariant),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -904,7 +1057,7 @@ class _ViewCartBar extends StatelessWidget {
       child: Container(
         height: 56,
         decoration: BoxDecoration(
-          color: const Color(0xFF00695C),
+          color: AppColors.deepGreen,
           borderRadius: BorderRadius.circular(28),
           boxShadow: [
             BoxShadow(
@@ -940,49 +1093,6 @@ class _ViewCartBar extends StatelessWidget {
   }
 }
 
-class _QuickActionCard extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-
-  const _QuickActionCard({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        height: 72,
-        decoration: BoxDecoration(
-          color: scheme.primaryContainer.withOpacity(0.35),
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, color: scheme.primary, size: 26),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 11,
-                color: scheme.onSurface,
-                fontWeight: FontWeight.w500,
-              ),
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 // ── Kiosk / Shopping mode: scan-first landing ─────────────────────────────────
 
 class _ScanLanding extends StatefulWidget {
@@ -1005,7 +1115,9 @@ class _ScanLandingState extends State<_ScanLanding> {
     final appTitle = _resolveAppTitle(storeConfig, lang, l10n);
 
     return Scaffold(
-      appBar: WahaAppBar(title: appTitle),
+      appBar: isWideLayout(context)
+          ? const WahaTopBar(current: BottomNavTab.home)
+          : WahaAppBar(title: appTitle) as PreferredSizeWidget,
       bottomNavigationBar: const WahaBottomNav(current: BottomNavTab.home),
       body: Stack(
         children: [

@@ -7,6 +7,7 @@ import '../models/store.dart';
 import '../services/api_client.dart';
 import '../services/api_exceptions.dart';
 import '../services/device_info_service.dart';
+import '../services/landing_cache.dart';
 import '../services/local_prefs.dart';
 import 'browsing_mode_service.dart';
 import 'locale_service.dart';
@@ -345,6 +346,7 @@ class AuthService extends ChangeNotifier {
     try {
       final preferredId = storeConfigService.storeId;
       List<Store> stores = await api.getStores();
+      LandingCache.learnStores(stores);
 
       Store? preferred = preferredId != null
           ? stores.where((s) => s.id == preferredId).firstOrNull

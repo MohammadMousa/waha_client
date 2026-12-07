@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/generated/app_localizations.dart';
+import '../state/auth_service.dart';
 import '../state/browsing_mode_service.dart';
 import '../state/locale_service.dart';
+import 'my_avatar.dart';
 import 'profile_sheet.dart';
 
 /// App bar — profile icon for Normal mode, language toggle for Kiosk/Shopping.
@@ -36,7 +38,10 @@ class WahaAppBar extends StatelessWidget implements PreferredSizeWidget {
         if (isNormal)
           IconButton(
             tooltip: l10n.profileTitle,
-            icon: const Icon(Icons.person_outline),
+            // A visitor keeps the plain icon.
+            icon: context.watch<AuthService>().isLoggedIn
+                ? const MyAvatar(radius: 14)
+                : const Icon(Icons.person_outline),
             onPressed: () => showModalBottomSheet(
               context: context,
               isScrollControlled: true,

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../services/local_prefs.dart';
+
 /// Caches resolved permissions for the current user+store context.
 /// Updated on every login, guest session, store switch, and /me refresh.
 /// On 403 response, the caller should call clear() then re-fetch /me.
@@ -12,12 +14,14 @@ class PermissionService extends ChangeNotifier {
 
   bool can(String permission) => _permissions.contains(permission);
 
-  /// TEMPORARY: while true, every user (guest included) can open Settings and
-  /// see the floating dev tools / footer, in every mode. The permission check
-  /// below is kept — set this to false to restore it.
-  static const bool devAccessWithoutPermission = true;
+  /// Developer options are a per-device switch, not a permission: unlocked by
+  /// tapping the version number, for anyone, like a phone's developer mode.
+  bool get canOpenDevTools => LocalPrefs.devToolsUnlocked;
 
-  bool get canOpenDevTools => devAccessWithoutPermission || canEditAnything;
+  Future<void> setDevToolsUnlocked(bool value) async {
+    await LocalPrefs.setDevToolsUnlocked(value);
+    notifyListeners();
+  }
 
   bool get canEditAnything =>
       _permissions.any({'EDIT_PRODUCTS', 'MANAGE_CATEGORIES', 'MANAGE_STORES'}.contains);

@@ -1,11 +1,11 @@
 {
-    "name": "waha_platform",
-    "short_name": "waha_platform",
+    "name": "Waha",
+    "short_name": "Waha",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#FFFFFF",
+    "theme_color": "#5BCF58",
+    "description": "Waha customer app for online ordering and in-store shopping.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

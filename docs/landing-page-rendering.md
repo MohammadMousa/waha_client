@@ -14,6 +14,8 @@ LandingScreen.initState()
         └── contentHash changed   → fetch bytes, LandingCache.writeHtml, reload WebView
 ```
 
+**Normal mode** needs only a selected store, no login: the page is requested with `?storeId=` and without the token, and asked for again on store change, login and logout. The saved copy is shown only where it belongs: the organization's page on any of its branches, a branch's own page on that branch only. A "not found" answer drops the page and shows the built-in home. Kiosk and Shopping still wait for a session.
+
 The HTML is always cached on disk with its **original, root-relative** paths (e.g. `src="/resource/waha_corp/waha/res/x.jpg"`) — never with a server host baked in. That's what makes the cache portable across server IP changes; the host is only ever added back in at display time.
 
 ---
@@ -54,4 +56,4 @@ A plain WebSocket client hitting that target's `webSocketDebuggerUrl` gets rejec
 
 ## Debug toast / dev tools
 
-`LandingScreen`'s `_log()` calls are gated by `LocalPrefs.devToolsUnlocked` (tap the version number 10× in Settings — a local-only unlock, no login required) and show up as on-screen toasts: fetch attempts, hash comparisons, cache hits/misses. The **Server Connection** panel lives under this same dev-tools gate (not behind `MANAGE_STORES`) specifically so a device with a wrong/changed LAN IP can still have it fixed without needing to log in first — logging in itself requires reaching the (possibly misconfigured) server.
+`LandingScreen`'s `_log()` calls are gated by `LocalPrefs.devToolsUnlocked` (tap the version number 7× in Settings or About — a local-only unlock, no login required) and show up as on-screen toasts: fetch attempts, hash comparisons, cache hits/misses. The **Server Connection** panel lives under this same dev-tools gate (not behind `MANAGE_STORES`) specifically so a device with a wrong/changed LAN IP can still have it fixed without needing to log in first — logging in itself requires reaching the (possibly misconfigured) server.

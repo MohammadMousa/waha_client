@@ -49,7 +49,11 @@ class QuoteLine {
   final double discountAmount;
   final AppliedOffer? offer;
 
+  /// Sent on order lines; used to look the product up again (Buy again).
+  final String? barcode;
+
   const QuoteLine({
+    this.barcode,
     required this.productId,
     required this.name,
     required this.quantity,
@@ -60,6 +64,7 @@ class QuoteLine {
   });
 
   factory QuoteLine.fromJson(Map<String, dynamic> json) => QuoteLine(
+        barcode: json['barcode'] as String?,
         productId: json['productId'] as int,
         name: (json['name'] as Map<String, dynamic>?) ?? {},
         quantity: json['quantity'] as int,

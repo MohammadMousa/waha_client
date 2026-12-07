@@ -858,4 +858,238 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get paymentSheetTitle => 'Secure payment';
+
+  @override
+  String get notImplemented => 'Not implemented yet';
+
+  @override
+  String get aboutTitle => 'About Waha';
+
+  @override
+  String get aboutDescription =>
+      'Your everyday shopping oasis: order ahead for pickup or delivery, or scan and pay in the store.';
+
+  @override
+  String get aboutFresh => 'Fresh';
+
+  @override
+  String get aboutFast => 'Fast';
+
+  @override
+  String get aboutSecure => 'Secure';
+
+  @override
+  String get aboutTerms => 'Terms of use';
+
+  @override
+  String get aboutPrivacy => 'Privacy policy';
+
+  @override
+  String get aboutContact => 'Contact us';
+
+  @override
+  String get rateApp => 'Rate the app';
+
+  @override
+  String get settingsAccount => 'Account';
+
+  @override
+  String get settingsPaymentMethods => 'Payment methods';
+
+  @override
+  String get settingsPreferences => 'Preferences';
+
+  @override
+  String get settingsAppearance => 'Appearance';
+
+  @override
+  String get themeLight => 'Light';
+
+  @override
+  String get themeAuto => 'Auto';
+
+  @override
+  String get themeDark => 'Dark';
+
+  @override
+  String get settingsDefaultMethod => 'Default method';
+
+  @override
+  String get settingsDelivery => 'Delivery';
+
+  @override
+  String get settingsNotifications => 'Notifications';
+
+  @override
+  String get notifyOrders => 'Order updates';
+
+  @override
+  String get notifyOffers => 'Offers & coupons';
+
+  @override
+  String get notifyCart => 'Cart reminders';
+
+  @override
+  String get settingsPrivacy => 'Privacy & security';
+
+  @override
+  String get settingsBiometric => 'Biometric sign-in';
+
+  @override
+  String get settingsDownloadData => 'Download my data';
+
+  @override
+  String get settingsDeleteAccount => 'Delete account';
+
+  @override
+  String get settingsHelp => 'Help';
+
+  @override
+  String get settingsSupport => 'Contact support';
+
+  @override
+  String get settingsFaq => 'FAQ';
+
+  @override
+  String versionLabel(String version) {
+    return 'Version $version';
+  }
+
+  @override
+  String devTapsLeft(int count) {
+    return '$count more taps to enable developer options';
+  }
+
+  @override
+  String get devEnabled => 'Developer options enabled';
+
+  @override
+  String get navAccount => 'Account';
+
+  @override
+  String get homeShopByCategory => 'Shop by category';
+
+  @override
+  String get homeAll => 'All';
+
+  @override
+  String get checkoutSummaryTitle => 'Order summary';
+
+  @override
+  String checkoutMoreItems(int count) {
+    return '+ $count more items';
+  }
+
+  @override
+  String get buyAgain => 'Buy again';
+
+  @override
+  String get buyAgainSomeMissing => 'Some items are no longer available';
+
+  @override
+  String get buyAgainNone => 'None of these items are available now';
+
+  @override
+  String get buyAgainFailed => 'Could not add the items. Try again.';
+
+  @override
+  String get profileEditTitle => 'My profile';
+
+  @override
+  String get profileDetails => 'Personal details';
+
+  @override
+  String get profileFirstName => 'First name';
+
+  @override
+  String get profileLastName => 'Last name';
+
+  @override
+  String get profileEmail => 'Email';
+
+  @override
+  String get profileGender => 'Gender';
+
+  @override
+  String get profileMale => 'Male';
+
+  @override
+  String get profileFemale => 'Female';
+
+  @override
+  String get profileBirthDate => 'Date of birth';
+
+  @override
+  String get profileSaved => 'Profile saved';
+
+  @override
+  String get profileLoadFailed => 'Could not load your profile';
+
+  @override
+  String get profileSaveFailed => 'Could not save. Try again.';
+
+  @override
+  String get profileCheckDetails => 'Check the details and try again';
+
+  @override
+  String get profileSessionEnded => 'Your session has ended. Log in again.';
+
+  @override
+  String get profileEmailTaken => 'This email is used by another account';
+
+  @override
+  String get profilePhoneTaken =>
+      'This phone number is used by another account';
+
+  @override
+  String get profileInvalidEmail => 'Enter a valid email';
+
+  @override
+  String get passwordChangeTitle => 'Change password';
+
+  @override
+  String get passwordCurrent => 'Current password';
+
+  @override
+  String get passwordNew => 'New password';
+
+  @override
+  String get passwordRepeat => 'Repeat new password';
+
+  @override
+  String get passwordTooShort => 'At least 8 characters';
+
+  @override
+  String get passwordNoEdgeSpaces => 'No spaces at the start or end';
+
+  @override
+  String get passwordMismatch => 'The passwords do not match';
+
+  @override
+  String get passwordCurrentWrong => 'The current password is wrong';
+
+  @override
+  String get passwordChanged => 'Password changed';
+
+  @override
+  String get passwordChangeFailed =>
+      'Could not change the password. Try again.';
+
+  @override
+  String get passwordSignsOutOthers => 'Your other devices will be signed out.';
+
+  @override
+  String get avatarChange => 'Change picture';
+
+  @override
+  String get avatarCamera => 'Take a photo';
+
+  @override
+  String get avatarGallery => 'Choose from gallery';
+
+  @override
+  String get avatarRemove => 'Remove picture';
+
+  @override
+  String get avatarFailed => 'Could not change the picture';
 }

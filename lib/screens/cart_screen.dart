@@ -29,8 +29,8 @@ class CartScreen extends StatefulWidget {
 
 class _CartScreenState extends State<CartScreen> {
   // Secret gesture: 10 taps anywhere on the cart body within 3 s. Does
-  // nothing unless the user holds an edit permission — then it reveals the
-  // dev tools and opens Settings (no PIN).
+  // nothing until developer options are unlocked — then it brings back the
+  // floating dev tools and opens Settings (no PIN).
   int _tapCount = 0;
   Timer? _tapTimer;
 
@@ -490,9 +490,6 @@ class _CartSummaryCardState extends State<_CartSummaryCard> {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
           child: Card(
-            elevation: 0,
-            color: scheme.surfaceContainerHighest.withValues(alpha: 0.4),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
             clipBehavior: Clip.antiAlias,
             child: Column(
               children: [

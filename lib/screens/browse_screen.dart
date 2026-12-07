@@ -1,6 +1,8 @@
+import 'dart:math' show max;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../theme/app_theme.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../models/product.dart';
 import '../router/app_router.dart';
@@ -202,10 +204,10 @@ class _BrowseScreenState extends State<BrowseScreen> {
 
     final cartCount = flow.cart.fold<int>(0, (s, c) => s + c.quantity);
 
-    return GridView.builder(
+    return LayoutBuilder(builder: (context, box) => GridView.builder(
       padding: EdgeInsets.fromLTRB(12, 12, 12, cartCount > 0 ? 108 : 80),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 3,
+      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: max(3, box.maxWidth ~/ 200),
         childAspectRatio: 0.68,
         crossAxisSpacing: 8,
         mainAxisSpacing: 8,
@@ -236,7 +238,7 @@ class _BrowseScreenState extends State<BrowseScreen> {
               : null,
         );
       },
-    );
+    ));
   }
 }
 
@@ -263,7 +265,7 @@ class _ViewCartBar extends StatelessWidget {
       child: Container(
         height: 54,
         decoration: BoxDecoration(
-          color: const Color(0xFF00695C),
+          color: AppColors.deepGreen,
           borderRadius: BorderRadius.circular(28),
           boxShadow: [
             BoxShadow(

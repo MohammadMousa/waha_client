@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../utils/locale_name.dart';
+import '../theme/app_theme.dart';
+import '../models/quote.dart';
 import '../l10n/generated/app_localizations.dart';
 import '../models/address.dart';
 import '../router/app_router.dart';
 import '../services/api_client.dart';
+import '../services/local_prefs.dart';
 import '../services/api_exceptions.dart';
 import '../state/auth_service.dart';
 import '../state/order_flow_controller.dart';
@@ -53,9 +57,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     try {
       _addresses =
           await context.read<ApiClient>().getAddresses(authService.token!);
-      // Pickup is the default choice; an address that was picked earlier
-      // and has since been removed is dropped.
-      flow.shippingMethod ??= 'PICKUP';
+      // The preference from Settings (pickup if none) is preselected. An
+      // address picked earlier and since removed is dropped.
+      flow.shippingMethod ??= LocalPrefs.defaultShippingMethod ?? 'PICKUP';
       if (flow.addressId != null &&
           !_addresses.any((a) => a.id == flow.addressId)) {
         await flow.setAddress(null);
@@ -195,27 +199,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         quote.total > 0 &&
         (options == null || (current?.available ?? false));
 
-    return Scaffold(
-      appBar: AppBar(title: Text(l10n.checkoutTitle)),
-      body: _loading
-          ? Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const CircularProgressIndicator(),
-                  const SizedBox(height: 16),
-                  Text(l10n.checkoutCreating,
-                      style: TextStyle(color: scheme.outline)),
-                ],
-              ),
-            )
-          : SafeArea(
-              child: Column(
-                children: [
-                  Expanded(
-                    child: ListView(
-                      padding: const EdgeInsets.all(16),
-                      children: [
+    List<Widget> choices() => [
                         if (_error != null)
                           Padding(
                             padding: const EdgeInsets.only(bottom: 12),
@@ -265,11 +249,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                   ?.copyWith(fontWeight: FontWeight.w700)),
                           const SizedBox(height: 8),
                           Card(
-                            elevation: 0,
-                            color: scheme.surfaceContainerHighest
-                                .withValues(alpha: 0.5),
-                            shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(16)),
                             child: Padding(
                               padding: const EdgeInsets.all(14),
                               child: Column(
@@ -288,10 +267,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                     if (selectedAddress.phone.isNotEmpty)
                                       Text(selectedAddress.phone,
                                           style:
-                                              TextStyle(color: scheme.outline)),
+                                              TextStyle(color: scheme.onSurfaceVariant)),
                                   ] else
                                     Text(l10n.checkoutNoAddress,
-                                        style: TextStyle(color: scheme.outline)),
+                                        style: TextStyle(color: scheme.onSurfaceVariant)),
                                   const SizedBox(height: 8),
                                   Wrap(
                                     spacing: 8,
@@ -315,54 +294,168 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                             ),
                           ),
                         ],
-                        const SizedBox(height: 20),
-                        if (quote != null)
-                          _Totals(
-                            pricesIncludeVat: !context
-                                .watch<StoreConfigService>()
-                                .pricesExcludeVat,
-                            l10n: l10n,
-                            currency: currency,
-                            subtotal: quote.subtotal,
-                            offersDiscount: quote.discountAmount -
-                                (quote.coupon?.discountAmount ?? 0),
-                            couponCode: quote.coupon?.code,
-                            couponDiscount: quote.coupon?.discountAmount ?? 0,
-                            shipping: options == null ? null : shippingAmount,
-                            tax: quote.tax,
-                            total: quote.total,
-                          ),
-                      ],
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-                    child: SizedBox(
-                      width: double.infinity,
-                      height: 52,
-                      child: FilledButton(
-                        style: FilledButton.styleFrom(
-                          backgroundColor: Colors.green.shade700,
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10)),
-                        ),
-                        onPressed: canPlace ? _place : null,
-                        child: _placing
-                            ? const SizedBox(
-                                width: 22,
-                                height: 22,
-                                child: CircularProgressIndicator(
-                                    strokeWidth: 2.5, color: Colors.white))
-                            : Text(l10n.checkoutPlaceOrder,
-                                style: const TextStyle(
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.w700)),
-                      ),
-                    ),
-                  ),
+        ];
+
+    Widget totals() => _Totals(
+          pricesIncludeVat:
+              !context.watch<StoreConfigService>().pricesExcludeVat,
+          l10n: l10n,
+          currency: currency,
+          subtotal: quote!.subtotal,
+          offersDiscount:
+              quote.discountAmount - (quote.coupon?.discountAmount ?? 0),
+          couponCode: quote.coupon?.code,
+          couponDiscount: quote.coupon?.discountAmount ?? 0,
+          shipping: options == null ? null : shippingAmount,
+          tax: quote.tax,
+          total: quote.total,
+        );
+
+    final placeButton = SizedBox(
+      width: double.infinity,
+      height: 52,
+      child: FilledButton(
+        style: FilledButton.styleFrom(
+          backgroundColor: AppColors.success,
+          foregroundColor: Colors.white,
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        ),
+        onPressed: canPlace ? _place : null,
+        child: _placing
+            ? const SizedBox(
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(
+                    strokeWidth: 2.5, color: Colors.white))
+            : Text(l10n.checkoutPlaceOrder,
+                style: const TextStyle(
+                    fontSize: 18, fontWeight: FontWeight.w700)),
+      ),
+    );
+
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.checkoutTitle)),
+      body: _loading
+          ? Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const CircularProgressIndicator(),
+                  const SizedBox(height: 16),
+                  Text(l10n.checkoutCreating,
+                      style: TextStyle(color: scheme.onSurfaceVariant)),
                 ],
               ),
+            )
+          : SafeArea(
+              child: LayoutBuilder(
+                builder: (context, box) {
+                  if (box.maxWidth >= 760) {
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: ListView(
+                            padding: const EdgeInsets.all(16),
+                            children: choices(),
+                          ),
+                        ),
+                        SizedBox(
+                          width: 360,
+                          child: SingleChildScrollView(
+                            padding:
+                                const EdgeInsetsDirectional.fromSTEB(0, 16, 16, 16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                if (quote != null) ...[
+                                  _SummaryLines(
+                                      lines: quote.items, currency: currency),
+                                  const SizedBox(height: 8),
+                                  totals(),
+                                  const SizedBox(height: 12),
+                                ],
+                                placeButton,
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    );
+                  }
+                  return Column(
+                    children: [
+                      Expanded(
+                        child: ListView(
+                          padding: const EdgeInsets.all(16),
+                          children: [
+                            ...choices(),
+                            const SizedBox(height: 20),
+                            if (quote != null) totals(),
+                          ],
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                        child: placeButton,
+                      ),
+                    ],
+                  );
+                },
+              ),
             ),
+    );
+  }
+}
+
+/// The wide layout's list of what is being bought: the first few lines.
+class _SummaryLines extends StatelessWidget {
+  final List<QuoteLine> lines;
+  final String? currency;
+  const _SummaryLines({required this.lines, required this.currency});
+
+  static const _shown = 5;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final scheme = Theme.of(context).colorScheme;
+    final lang = Localizations.localeOf(context).languageCode;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(l10n.checkoutSummaryTitle,
+                style: const TextStyle(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 8),
+            for (final line in lines.take(_shown))
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 3),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                          '${localeName(line.name, lang)} ×${line.quantity}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                        formatMoney(
+                            line.lineTotal - line.discountAmount, currency),
+                        textDirection: TextDirection.ltr),
+                  ],
+                ),
+              ),
+            if (lines.length > _shown)
+              Text(l10n.checkoutMoreItems(lines.length - _shown),
+                  style: TextStyle(color: scheme.onSurfaceVariant)),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -392,15 +485,13 @@ class _MethodCard extends StatelessWidget {
     return Opacity(
       opacity: enabled ? 1 : 0.5,
       child: Card(
-        elevation: 0,
         margin: const EdgeInsets.only(bottom: 8),
-        color: selected
-            ? scheme.primaryContainer.withValues(alpha: 0.5)
-            : scheme.surfaceContainerHighest.withValues(alpha: 0.5),
+        color: selected ? scheme.primaryContainer : null,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(14),
           side: BorderSide(
-              color: selected ? scheme.primary : Colors.transparent, width: 1.5),
+              color: selected ? scheme.primary : scheme.outlineVariant,
+              width: 1.5),
         ),
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
@@ -422,7 +513,7 @@ class _MethodCard extends StatelessWidget {
                       Text(title,
                           style: const TextStyle(
                               fontWeight: FontWeight.w700, fontSize: 16)),
-                      Text(hint, style: TextStyle(color: scheme.outline)),
+                      Text(hint, style: TextStyle(color: scheme.onSurfaceVariant)),
                       if (note != null)
                         Text(note!,
                             style: TextStyle(
@@ -494,11 +585,7 @@ class _Totals extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return Card(
-      elevation: 0,
-      color: scheme.surfaceContainerHighest.withValues(alpha: 0.4),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(

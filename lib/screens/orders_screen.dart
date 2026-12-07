@@ -285,8 +285,7 @@ class _OrderTile extends StatelessWidget {
     };
 
     return Card(
-      elevation: 0,
-      color: scheme.surfaceVariant.withOpacity(0.5),
+      margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
         onTap: onTap,
         leading: CircleAvatar(

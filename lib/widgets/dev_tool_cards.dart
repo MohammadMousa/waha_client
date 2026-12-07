@@ -17,8 +17,8 @@ import 'settings_expand_card.dart';
 
 // The developer groups of the Settings screen, cloned from the kiosk's
 // Developer Tools and Simulator Settings, one collapsible card each. The
-// whole Settings screen is only reachable by users with an edit permission
-// (see the route guard), so these need no check of their own.
+// Settings screen shows them only once developer options are unlocked, so
+// these need no check of their own.
 
 Widget _hint(BuildContext context, String text) => Padding(
       padding: const EdgeInsets.only(bottom: 8),
@@ -275,7 +275,6 @@ class LandingPagesCard extends StatefulWidget {
 class _LandingPagesCardState extends State<LandingPagesCard> {
   static const _keys = [
     'CLIENT_LANDING',
-    'ADMIN_LANDING',
     'KIOSK_LANDING',
     'SHOPPING_LANDING'
   ];

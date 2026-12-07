@@ -118,11 +118,7 @@ class _AddressesScreenState extends State<AddressesScreen> {
                       itemBuilder: (ctx, i) {
                         final a = list[i];
                         return Card(
-                          elevation: 0,
-                          color: scheme.surfaceContainerHighest
-                              .withValues(alpha: 0.5),
-                          shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16)),
+                          margin: const EdgeInsets.only(bottom: 8),
                           child: InkWell(
                             borderRadius: BorderRadius.circular(16),
                             onTap: widget.pickMode

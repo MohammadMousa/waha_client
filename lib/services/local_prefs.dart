@@ -59,7 +59,9 @@ class LocalPrefs {
     for (final k in _p.getKeys().toList()) {
       if (k.startsWith('waha.landing_hash.') ||
           k.startsWith('waha.landing_res_url.') ||
-          k == _kLandingNormalKey) {
+          k.startsWith('waha.landing_scope.') ||
+          k.startsWith('waha.landing_org.') ||
+          k.startsWith('waha.landing_own.')) {
         await _p.remove(k);
       }
     }
@@ -97,6 +99,17 @@ class LocalPrefs {
 
   static String? get locale => _p.getString(_kLocale);
   static Future<void> setLocale(String value) => _p.setString(_kLocale, value);
+
+  static const _kThemeMode = 'waha.theme_mode';
+  static String? get themeMode => _p.getString(_kThemeMode);
+  static Future<void> setThemeMode(String value) =>
+      _p.setString(_kThemeMode, value);
+
+  /// 'PICKUP' or 'FREE_SHIPPING': what checkout preselects.
+  static const _kDefaultShipping = 'waha.default_shipping_method';
+  static String? get defaultShippingMethod => _p.getString(_kDefaultShipping);
+  static Future<void> setDefaultShippingMethod(String value) =>
+      _p.setString(_kDefaultShipping, value);
 
   /// The customer auth session token — persisted so a login survives an
   /// app restart. Cleared on logout, not just overwritten, since `remove`
@@ -151,11 +164,8 @@ class LocalPrefs {
   static Future<void> setSimDevToolsVisible(bool value) =>
       _p.setBool(_kSimDevToolsVisible, value);
 
-  // Whether the Settings screen's "Developer Tools" section has been
-  // unlocked (10-tap gesture). Persisted separately from
-  // simDevToolsVisible (the floating overlay cluster) so it stays revealed
-  // across visits to Settings until explicitly hidden via its own eye
-  // button, instead of re-locking every time the screen is rebuilt.
+  // Developer options, off until the version number is tapped 7 times (see
+  // widgets/version_tap_unlock.dart). Stays on until switched off.
   static const _kDevToolsUnlocked = 'waha.dev_tools_unlocked';
   static bool get devToolsUnlocked => _p.getBool(_kDevToolsUnlocked) ?? false;
   static Future<void> setDevToolsUnlocked(bool value) =>
@@ -417,11 +427,31 @@ class LocalPrefs {
   static Future<void> clearLegacyApiBaseUrl() => _p.remove(_kLegacyApiBaseUrl);
 
   // Landing page cache — hash only; HTML bytes live in LandingCache files.
-  // Separate key per page (KIOSK_LANDING, SHOPPING_LANDING, CLIENT_LANDING, ADMIN_LANDING).
+  // Separate key per page (KIOSK_LANDING, SHOPPING_LANDING, CLIENT_LANDING).
   static String? landingHash(String pageKey) =>
       _p.getString('waha.landing_hash.$pageKey');
   static Future<void> setLandingHash(String pageKey, String hash) =>
       _p.setString('waha.landing_hash.$pageKey', hash);
+
+  // Whose page the saved copy is: "org:<slug>" (shared by that organization's
+  // branches) or "store:<id>" (one branch's own page).
+  static String? landingScope(String pageKey) =>
+      _p.getString('waha.landing_scope.$pageKey');
+  static Future<void> setLandingScope(String pageKey, String? scope) =>
+      scope == null
+          ? _p.remove('waha.landing_scope.$pageKey')
+          : _p.setString('waha.landing_scope.$pageKey', scope);
+
+  // Which organization a branch belongs to, and whether it has its own page.
+  static String? storeOrgSlug(int storeId) =>
+      _p.getString('waha.landing_org.$storeId');
+  static Future<void> setStoreOrgSlug(int storeId, String slug) =>
+      _p.setString('waha.landing_org.$storeId', slug);
+  static bool hasOwnLandingPage(String pageKey, int storeId) =>
+      _p.getBool('waha.landing_own.$pageKey.$storeId') ?? false;
+  static Future<void> setOwnLandingPage(
+          String pageKey, int storeId, bool own) =>
+      _p.setBool('waha.landing_own.$pageKey.$storeId', own);
 
   // Resource URL for each landing page key — relative path like
   // /resource/waha/pages/KIOSK_LANDING.html — stored so the WebView can load
@@ -430,12 +460,4 @@ class LocalPrefs {
       _p.getString('waha.landing_res_url.$pageKey');
   static Future<void> setLandingResourceUrl(String pageKey, String url) =>
       _p.setString('waha.landing_res_url.$pageKey', url);
-
-  // Which page key was last used for BrowsingMode.normal — either
-  // 'ADMIN_LANDING' or 'CLIENT_LANDING'. Saved after auth resolves so the
-  // correct page is served on the very next cold start without waiting.
-  static const _kLandingNormalKey = 'waha.landing_normal_key';
-  static String? get landingNormalKey => _p.getString(_kLandingNormalKey);
-  static Future<void> setLandingNormalKey(String key) =>
-      _p.setString(_kLandingNormalKey, key);
 }
