@@ -1,5 +1,7 @@
 # Landing Page Rendering (Kiosk)
 
+> Also in the app now: `/screen?name=` links that open app screens, full-screen mode through `<meta name="waha-mode" content="fullscreen">`, and a periodic re-check (`check_landing_page_interval_minutes`). The web build keeps no disk copy.
+
 How the kiosk app loads and displays the dynamic HTML landing pages described in `waha/docs/landing-pages.md` and `waha/docs/resource-management.md` — this doc covers only the kiosk-side rendering pipeline, not the URL scheme or data model.
 
 ---

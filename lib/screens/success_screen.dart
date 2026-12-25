@@ -7,6 +7,7 @@ import '../router/app_router.dart';
 import '../state/locale_service.dart';
 import '../state/order_flow_controller.dart';
 import '../utils/locale_name.dart';
+import '../theme/app_theme.dart';
 
 class SuccessScreen extends StatelessWidget {
   const SuccessScreen({super.key});
@@ -25,7 +26,8 @@ class SuccessScreen extends StatelessWidget {
               padding: const EdgeInsets.all(24),
               child: Column(
                 children: [
-                  const Icon(Icons.check_circle, color: Colors.green, size: 64),
+                  Icon(Icons.check_circle,
+                      color: Theme.of(context).colorScheme.success, size: 64),
                   const SizedBox(height: 16),
                   Text(l10n.successPaid, style: Theme.of(context).textTheme.headlineSmall),
                   const SizedBox(height: 24),

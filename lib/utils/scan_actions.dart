@@ -108,7 +108,7 @@ Future<void> _showScanFailure(BuildContext context, String Function(AppLocalizat
   return ScanNotice.show(
     context,
     icon: Icons.error_outline,
-    color: Colors.red,
+    color: Theme.of(context).colorScheme.error,
     title: l10n.scanFailedTitle,
     message: message(l10n),
   );

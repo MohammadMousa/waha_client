@@ -45,7 +45,7 @@ class ProductDetailScreen extends StatelessWidget {
             ),
             if (!product.active) ...[
               const SizedBox(height: 8),
-              Text(l10n.productDetailUnavailable, style: const TextStyle(color: Colors.red)),
+              Text(l10n.productDetailUnavailable, style: TextStyle(color: Theme.of(context).colorScheme.error)),
             ],
             const Spacer(),
             SizedBox(

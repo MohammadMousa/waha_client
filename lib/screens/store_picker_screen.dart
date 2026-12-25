@@ -140,7 +140,7 @@ class _StorePickerScreenState extends State<StorePickerScreen> {
     final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      backgroundColor: scheme.surfaceContainerLowest,
+      backgroundColor: scheme.surface,
       appBar: AppBar(
         title: Text(l10n.stores),
         backgroundColor: scheme.primary,

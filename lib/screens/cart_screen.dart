@@ -19,6 +19,7 @@ import '../utils/money.dart';
 import '../utils/scan_actions.dart';
 import '../widgets/cart_line_tile.dart';
 import '../widgets/waha_bottom_nav.dart';
+import '../theme/app_theme.dart';
 
 class CartScreen extends StatefulWidget {
   const CartScreen({super.key});
@@ -281,9 +282,11 @@ class _CartScreenState extends State<CartScreen> {
           if (flow.lastError != null)
             Container(
               width: double.infinity,
-              color: Colors.red.shade50,
+              color: Theme.of(context).colorScheme.errorContainer,
               padding: const EdgeInsets.all(12),
-              child: Text(flow.lastError!, style: const TextStyle(color: Colors.red)),
+              child: Text(flow.lastError!,
+                  style: TextStyle(
+                      color: Theme.of(context).colorScheme.onErrorContainer)),
             ),
           Expanded(
             child: flow.cart.isEmpty
@@ -449,6 +452,7 @@ class _CartSummaryCardState extends State<_CartSummaryCard> {
   // instead, so the header and buttons don't stretch edge-to-edge forever.
   static const _maxWidth = 480.0;
 
+  /// A quiet outlined round button, so Checkout is the only filled action.
   Widget _circleButton({
     required Color color,
     required IconData icon,
@@ -458,15 +462,20 @@ class _CartSummaryCardState extends State<_CartSummaryCard> {
     return Tooltip(
       message: tooltip,
       child: Material(
-        color: onPressed == null ? color.withValues(alpha: 0.4) : color,
-        shape: const CircleBorder(),
+        color: Colors.transparent,
+        shape: CircleBorder(
+          side: BorderSide(
+              color: color.withValues(alpha: onPressed == null ? 0.2 : 0.5)),
+        ),
         child: InkWell(
           customBorder: const CircleBorder(),
           onTap: onPressed,
           child: SizedBox(
             width: 52,
             height: 52,
-            child: Icon(icon, color: Colors.white, size: 26),
+            child: Icon(icon,
+                color: onPressed == null ? color.withValues(alpha: 0.4) : color,
+                size: 26),
           ),
         ),
       ),
@@ -526,13 +535,13 @@ class _CartSummaryCardState extends State<_CartSummaryCard> {
                     child: Row(
                       children: [
                         Icon(Icons.local_offer_outlined,
-                            size: 20, color: Colors.green.shade700),
+                            size: 20, color: scheme.success),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Text(
                             '${l10n.couponRowLabel} ${coupon.code}',
                             style: TextStyle(
-                                color: Colors.green.shade800,
+                                color: scheme.success,
                                 fontWeight: FontWeight.w600),
                           ),
                         ),
@@ -541,7 +550,7 @@ class _CartSummaryCardState extends State<_CartSummaryCard> {
                           child: Text(
                             '-${_fmt(coupon.discountAmount, widget.currency)}',
                             style: TextStyle(
-                                color: Colors.green.shade800,
+                                color: scheme.success,
                                 fontWeight: FontWeight.w700),
                           ),
                         ),
@@ -623,9 +632,9 @@ class _CartSummaryCardState extends State<_CartSummaryCard> {
                           height: 52,
                           child: FilledButton(
                             style: FilledButton.styleFrom(
-                              backgroundColor: Colors.green.shade700,
+                              backgroundColor: AppColors.success,
                               disabledBackgroundColor:
-                                  Colors.green.shade700.withValues(alpha: 0.4),
+                                  AppColors.success.withValues(alpha: 0.4),
                               shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(10)),
                             ),
@@ -640,7 +649,7 @@ class _CartSummaryCardState extends State<_CartSummaryCard> {
                       ),
                       const SizedBox(width: 10),
                       _circleButton(
-                        color: Colors.red.shade700,
+                        color: scheme.error,
                         icon: Icons.remove_shopping_cart_outlined,
                         tooltip: l10n.clearCartTooltip,
                         onPressed: widget.onClear,

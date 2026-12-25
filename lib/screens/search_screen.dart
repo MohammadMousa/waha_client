@@ -170,7 +170,7 @@ class _SearchScreenState extends State<SearchScreen> {
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Text(_error!, textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.red)),
+              style: TextStyle(color: Theme.of(context).colorScheme.error)),
         ),
       );
     }

@@ -15,7 +15,7 @@ The Waha apps are separate projects:
 
 ## Stack
 
-- **Flutter / Dart** — Android, iOS, Web
+- **Flutter / Dart** — Android, Web, Linux
 - **Provider** — state management
 - `flutter_localizations` + ARB — full Arabic / English localisation, RTL-aware
 - `shared_preferences` — token, store and mode persistence across restarts
@@ -26,16 +26,16 @@ The Waha apps are separate projects:
 
 ```bash
 # Android emulator
-flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8080
+flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8081
 
-# iOS simulator or desktop
-flutter run --dart-define=API_BASE_URL=http://localhost:8080
+# desktop
+flutter run --dart-define=API_BASE_URL=http://localhost:8081
 
 # Physical device on LAN
-flutter run --dart-define=API_BASE_URL=http://192.168.1.x:8080
+flutter run --dart-define=API_BASE_URL=http://192.168.1.x:8081
 
 # Web
-flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:8080
+flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:8081
 ```
 
 ## Building for an environment
@@ -92,7 +92,7 @@ Coupons are entered in the cart screen in both modes.
 - **Barcode scan** — camera scan or hardware scanner (keyboard wedge). In shopping mode the first scan switches to the cart
 
 ### Payment & invoice
-- **Simulated**, **QR**, **redirect** (Stripe / MyFatoorah) and **terminal** payment, depending on the store's payment methods
+- **Redirect** (Stripe / MyFatoorah) and **simulated** (test) payment, depending on the store's payment methods
 - **Online payment page** — on Android the Stripe / MyFatoorah page opens in a secure sheet inside the app and closes by itself when the order is paid; on the web it opens in the browser
 - **Invoice screen** — live payment status, discount and coupon rows, PDF download
 
@@ -166,3 +166,8 @@ Video demos:
 
 The English interface is shown; every screen also has an Arabic (RTL) version. The other apps have their own repositories.
 
+
+## More documentation
+
+- [Architecture](docs/architecture.md)
+- [Development](docs/development.md)

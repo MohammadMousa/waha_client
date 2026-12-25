@@ -39,7 +39,7 @@ class ProductImage extends StatelessWidget {
     Widget background = Container(
       width: w, height: h,
       decoration: BoxDecoration(
-        color: scheme.primaryContainer.withValues(alpha: 0.3),
+        color: scheme.primary.withValues(alpha: 0.07),
         borderRadius: br,
       ),
     );
@@ -67,7 +67,8 @@ class ProductImage extends StatelessWidget {
         ),
         SizedBox(
           width: spinnerSz * 0.58, height: spinnerSz * 0.58,
-          child: CircularProgressIndicator(strokeWidth: 2, color: scheme.secondary),
+          child: CircularProgressIndicator(
+              strokeWidth: 2, color: scheme.primary.withValues(alpha: 0.5)),
         ),
       ],
     );

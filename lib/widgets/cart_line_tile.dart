@@ -7,6 +7,7 @@ import '../state/locale_service.dart';
 import '../state/store_config_service.dart';
 import '../utils/locale_name.dart';
 import '../utils/money.dart';
+import '../theme/app_theme.dart';
 import 'product_image.dart';
 import 'quantity_stepper.dart';
 
@@ -83,19 +84,19 @@ class CartLineTile extends StatelessWidget {
                       padding:
                           const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                       decoration: BoxDecoration(
-                        color: Colors.green.shade600.withValues(alpha: 0.15),
+                        color: Theme.of(context).colorScheme.successSoft,
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(Icons.local_offer_outlined,
-                              size: 12, color: Colors.green.shade800),
+                              size: 12, color: Theme.of(context).colorScheme.success),
                           const SizedBox(width: 4),
                           Text(
                             l10n.cartOfferApplied,
                             style: theme.textTheme.labelSmall?.copyWith(
-                              color: Colors.green.shade800,
+                              color: Theme.of(context).colorScheme.success,
                               fontWeight: FontWeight.w600,
                             ),
                           ),

@@ -517,7 +517,8 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.error_outline, color: Colors.red, size: 56),
+            Icon(Icons.error_outline,
+                color: Theme.of(context).colorScheme.error, size: 56),
             const SizedBox(height: 16),
             Text(_error ?? 'Error', textAlign: TextAlign.center),
             const SizedBox(height: 24),
@@ -633,7 +634,7 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
           ],
           if (_sessionError != null) ...[
             Text(_sessionError!,
-                style: const TextStyle(color: Colors.red)),
+                style: TextStyle(color: Theme.of(context).colorScheme.error)),
             const SizedBox(height: 12),
           ],
 
@@ -751,10 +752,10 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
             height: 100,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
-              color: Colors.green.shade50,
+              color: Theme.of(context).colorScheme.successSoft,
             ),
-            child: const Icon(Icons.check_circle_rounded,
-                color: AppColors.success, size: 64),
+            child: Icon(Icons.check_circle_rounded,
+                color: Theme.of(context).colorScheme.success, size: 64),
           ),
           ),
           const SizedBox(height: 16),
@@ -766,7 +767,7 @@ class _InvoiceScreenState extends State<InvoiceScreen> {
                 .headlineMedium
                 ?.copyWith(
                   fontWeight: FontWeight.w800,
-                  color: Colors.green.shade700,
+                  color: Theme.of(context).colorScheme.success,
                 ),
           ),
           if (order != null) ...[
@@ -870,7 +871,7 @@ class _InvoiceHeaderCard extends StatelessWidget {
     final String statusLabel;
     switch (order.status) {
       case 'PAID':
-        statusColor = Colors.green;
+        statusColor = scheme.success;
         statusLabel = l10n.invoicePaid;
       case 'PENDING':
         statusColor = Colors.orange;
@@ -888,7 +889,7 @@ class _InvoiceHeaderCard extends StatelessWidget {
     final lang = localeService.locale.languageCode;
 
     final due = order.status == 'PAID' ? 0.0 : order.total;
-    final dueColor = due > 0 ? scheme.primary : Colors.green.shade700;
+    final dueColor = due > 0 ? scheme.primary : scheme.success;
 
     // Side widget: QR in kiosk. Everywhere else there's no QR to show, which
     // used to leave that slot blank (just a small download button, top-
@@ -1107,7 +1108,7 @@ class _InvoiceHeaderCard extends StatelessWidget {
                           l10n,
                           Localizations.localeOf(context).languageCode)),
                       style: TextStyle(
-                        color: Colors.green.shade700,
+                        color: Theme.of(context).colorScheme.success,
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
                       ),

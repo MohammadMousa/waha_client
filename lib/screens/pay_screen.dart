@@ -14,6 +14,7 @@ import '../state/locale_service.dart';
 import '../state/order_flow_controller.dart';
 import '../state/store_config_service.dart';
 import '../utils/locale_name.dart';
+import '../theme/app_theme.dart';
 
 /// Pay screen.
 ///
@@ -224,7 +225,8 @@ class _PayScreenState extends State<PayScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.check_circle_rounded, color: Colors.green, size: 72),
+            Icon(Icons.check_circle_rounded,
+                color: Theme.of(context).colorScheme.success, size: 72),
             const SizedBox(height: 16),
             Text(l10n.payAlreadyPaid,
                 style: Theme.of(context).textTheme.titleLarge),
@@ -312,13 +314,13 @@ class _PayScreenState extends State<PayScreen> {
 
           // Session error
           if (_sessionError != null) ...[
-            Text(_sessionError!, style: const TextStyle(color: Colors.red)),
+            Text(_sessionError!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
             const SizedBox(height: 16),
           ],
 
           // Load error
           if (_loadError != null) ...[
-            Text(_loadError!, style: const TextStyle(color: Colors.red)),
+            Text(_loadError!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
             const SizedBox(height: 8),
             OutlinedButton(onPressed: _loadAll, child: const Text('Retry')),
             const SizedBox(height: 16),

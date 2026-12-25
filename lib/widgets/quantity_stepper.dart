@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_theme.dart';
+
 /// Ninja-style quantity stepper.
 ///
 /// Collapsed (qty == 0): single teal circle with a + icon.
@@ -84,7 +86,7 @@ class QuantityStepper extends StatelessWidget {
           children: [
             _circleBtn(
               icon: last ? Icons.delete_outline : Icons.remove,
-              color: last ? const Color(0xFFE53935) : const Color(0xFFEEEEEE),
+              color: last ? AppColors.danger : const Color(0xFFEEEEEE),
               iconColor: last ? Colors.white : Colors.grey[700]!,
               onTap: onRemove,
             ),
@@ -132,7 +134,7 @@ class QuantityStepper extends StatelessWidget {
           children: [
             _circleBtn(
               icon: last ? Icons.delete_outline : Icons.remove,
-              color: last ? const Color(0xFFE53935) : const Color(0xFFEEEEEE),
+              color: last ? AppColors.danger : const Color(0xFFEEEEEE),
               iconColor: last ? Colors.white : Colors.grey[700]!,
               onTap: onRemove,
             ),

@@ -265,7 +265,7 @@ class _ViewCartBar extends StatelessWidget {
       child: Container(
         height: 54,
         decoration: BoxDecoration(
-          color: AppColors.deepGreen,
+          color: AppColors.primary,
           borderRadius: BorderRadius.circular(28),
           boxShadow: [
             BoxShadow(

@@ -8,6 +8,7 @@ import '../services/api_client.dart';
 import '../state/auth_service.dart';
 import '../state/store_config_service.dart';
 import '../widgets/waha_bottom_nav.dart';
+import '../theme/app_theme.dart';
 
 class OrdersScreen extends StatefulWidget {
   const OrdersScreen({super.key});
@@ -183,7 +184,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Text(_error!,
-                              style: const TextStyle(color: Colors.red)),
+                              style: TextStyle(color: Theme.of(context).colorScheme.error)),
                           const SizedBox(height: 16),
                           FilledButton(
                               onPressed: _loadOrders,
@@ -259,8 +260,8 @@ class _OrderTile extends StatelessWidget {
     final (Color bgColor, Color iconColor, IconData icon, String statusLabel) =
         switch (order.status) {
       'PAID' => (
-          Colors.green.shade100,
-          Colors.green.shade700,
+          scheme.successSoft,
+          scheme.success,
           Icons.check_circle_outline,
           l10n.invoicePaid,
         ),

@@ -149,14 +149,13 @@ class _AddressesScreenState extends State<AddressesScreen> {
                                           padding: const EdgeInsets.symmetric(
                                               horizontal: 8, vertical: 2),
                                           decoration: BoxDecoration(
-                                            color: Colors.green.shade600
-                                                .withValues(alpha: 0.15),
+                                            color: scheme.primaryContainer,
                                             borderRadius:
                                                 BorderRadius.circular(8),
                                           ),
                                           child: Text(l10n.addressDefaultChip,
                                               style: TextStyle(
-                                                  color: Colors.green.shade800,
+                                                  color: scheme.onPrimaryContainer,
                                                   fontWeight: FontWeight.w600,
                                                   fontSize: 12)),
                                         ),
