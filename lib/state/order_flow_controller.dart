@@ -427,6 +427,16 @@ class OrderFlowController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Drops the placed order after the customer cancels it, so it no longer
+  /// counts as unpaid. The cart is left alone.
+  void forgetOrder(String id) {
+    if (orderId != id) return;
+    orderId = null;
+    order = null;
+    lastPayResult = null;
+    notifyListeners();
+  }
+
   /// Clears just the cart/quote — distinct from reset(). Used by "Clear
   /// All" on the camera scan screen, before any order has been placed
   /// (orderId/order intentionally left alone; if an order somehow already

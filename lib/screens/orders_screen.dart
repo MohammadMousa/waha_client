@@ -6,6 +6,7 @@ import '../models/order.dart';
 import '../router/app_router.dart';
 import '../services/api_client.dart';
 import '../state/auth_service.dart';
+import '../state/order_flow_controller.dart';
 import '../state/store_config_service.dart';
 import '../widgets/waha_bottom_nav.dart';
 import '../theme/app_theme.dart';
@@ -122,8 +123,10 @@ class _OrdersScreenState extends State<OrdersScreen> {
   Future<void> _cancelOrder(String orderId) async {
     final token = authService.token;
     if (token == null) return;
+    final flow = context.read<OrderFlowController>();
     try {
       await context.read<ApiClient>().cancelOrder(token, orderId);
+      flow.forgetOrder(orderId);
       await _loadOrders();
     } catch (_) {
       if (mounted) {
